@@ -6,10 +6,13 @@ of its colour.**
 
 - 🧩 **Stack**: ROS 2 Humble, Gazebo Harmonic, Nav2, slam_toolbox, MoveIt 2, ros2_control,
   py_trees, aruco_ros.
-- 🐳 **Fully self-contained in Docker**: he project is entirely containerized and runs independently
+- 🐳 **Fully self-contained in Docker**: the project is entirely containerized and runs independently
   of the host environment. This README covers building and running the project.
 - 🎓 **Robotics Lab 2026** project. The two robots, **Fra2mo** and **Armando**, come from the
   Robotics Lab class: reusing them was one of the goals of the project.
+- ⚠️ **Declaration on the Use of AI Tools**: AI-assisted tools, specifically Claude (Anthropic)
+  through Claude Code, were employed during the development of this project to support software
+  implementation, technical documentation, and simulation testing.
 
 How the project works (robot, mission, architecture, packages, all launch commands,
 configuration) is in [`src/README.md`](src/README.md); each package has its own README too.
