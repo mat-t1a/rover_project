@@ -1,0 +1,38 @@
+# MoveIt kinematics solvers of the arm: one planning group per task priority of arm_goal, on the
+# same chain armando_base_link -> armando_tcp_link (rover_description/srdf/rover.srdf.xacro).
+# Both use the LMA plugin of MoveIt (KDL::ChainIkSolverPos_LMA, Levenberg-Marquardt). arm_goal
+# asks for an approximate solution (return_approximate_solution): Armando has 4 joints for the
+# 6 components of the pose, and the plugin returns the configuration where the solver stops,
+# the minimum (local, from the current configuration) of the weighted pose error
+#   |e_position|^2 + orientation_vs_position^2 |e_orientation|^2      [m^2], e_orientation [rad]
+# orientation_vs_position decides which task wins:
+#   position_first     0.003  1 rad of orientation error costs as much as 3 mm of position
+#                             error: the position is reached, the orientation is the best the
+#                             remaining joint freedom allows
+#   orientation_first  5.0    1 rad costs as much as 5 m: the orientation is reached as far as
+#                             the arm can (the yaw of the TCP is the azimuth of its position, the
+#                             closing axis is horizontal), the position is the closest point
+# Other LMA parameters (defaults of the plugin, written here to document them):
+#   epsilon                1e-5   convergence threshold on the weighted pose error
+#   max_solver_iterations  500    iterations per seed
+# kinematics_solver_timeout [s]: when a solution is rejected (outside the joint limits, or in
+# collision for the validity callback of arm_goal) the plugin restarts from random seeds until
+# the timeout (one LMA solve of the 4-joint chain takes well under 1 ms). arm_goal also rejects
+# the solutions outside the tolerance of the primary task (arm_goal.yaml). When no seed gives an
+# accepted solution (e.g. the weighted minimum is in collision) no solution is returned.
+# Also used by move_group and the interactive marker of RViz.
+/**:
+  ros__parameters:
+    robot_description_kinematics:
+      armando_arm_position_first:
+        kinematics_solver: lma_kinematics_plugin/LMAKinematicsPlugin
+        kinematics_solver_timeout: 0.3
+        orientation_vs_position: 0.003
+        epsilon: 1.0e-5
+        max_solver_iterations: 500
+      armando_arm_orientation_first:
+        kinematics_solver: lma_kinematics_plugin/LMAKinematicsPlugin
+        kinematics_solver_timeout: 0.3
+        orientation_vs_position: 5.0
+        epsilon: 1.0e-5
+        max_solver_iterations: 500

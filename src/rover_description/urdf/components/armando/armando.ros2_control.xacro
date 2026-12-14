@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control interfaces of Armando.
+    joints 1..4      effort command -> armando_effort_controller (JointGroupEffortController),
+                     torques of the feedback linearization of armando_controller;
+                     position/velocity/effort state
+    gripper_joint    position command -> armando_gripper_controller
+                     (JointGroupPositionController; the position loop of gz_ros2_control
+                     saturates at the URDF velocity limit, raised in armando.urdf.xacro). The grasp is
+                     held by the DetachableJoint, not by the finger forces.
+    finger joints    mimic gripper_joint (state only); `mimic`/`multiplier` params are the
+                     format read by gz_ros2_control on Humble.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rover_description)/urdf/common/ros2_control_macros.xacro"/>
+  <!-- armando_gripper_mimic_multiplier (definitions only, emits nothing) -->
+  <xacro:include filename="$(find rover_description)/urdf/components/armando/armando.urdf.xacro"/>
+
+  <xacro:macro name="armando_ros2_control" params="prefix:=armando">
+    <ros2_control name="${prefix}_system" type="system">
+      <xacro:rover_hardware/>
+      <xacro:effort_joint_interface name="${prefix}_joint_1" initial_pos="0.0"/>
+      <xacro:effort_joint_interface name="${prefix}_joint_2" initial_pos="0.0"/>
+      <xacro:effort_joint_interface name="${prefix}_joint_3" initial_pos="0.0"/>
+      <xacro:effort_joint_interface name="${prefix}_joint_4" initial_pos="0.0"/>
+      <xacro:position_joint_interface name="${prefix}_gripper_joint" initial_pos="0.7"/>
+      <xacro:mimic_joint_interface name="${prefix}_gripper_left_finger_joint"
+          mimic="${prefix}_gripper_joint" multiplier="${armando_gripper_mimic_multiplier}"/>
+      <xacro:mimic_joint_interface name="${prefix}_gripper_right_finger_joint"
+          mimic="${prefix}_gripper_joint" multiplier="${-armando_gripper_mimic_multiplier}"/>
+    </ros2_control>
+  </xacro:macro>
+
+</robot>

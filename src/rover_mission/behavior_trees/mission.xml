@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<!--
+  Mission of Fra2mo (rover_mission fra2mo_mission_node), BehaviorTree.CPP v4 format, loaded as a
+  py_trees tree by fra2mo_mission_node.
+  One cycle per sample, repeated forever:
+    1-2   ArmAtHome, exploration (explore_lite with SLAM, patrol of waypoints with AMCL) until a
+          sample of the registry is DETECTED
+    3     exploration paused, localization and TF still running
+    4-5   approach goal: approach.max_attempts candidates around the sample, approach.distance
+          from it, checked on the global costmap and with ComputePathToPose, the one farthest
+          from obstacles (lowest footprint cost; ties: shortest path); NavigateToPose, Spin
+          of the container rear toward the estimate of Fra2mo (registry) until the camera of
+          Armando sees the sample, then closed-loop rotation (PID on its image, footprint checked
+          on the local costmap) until the sample is centred; ArmAtHome before each motion
+    4,6   BackUp with the camera of Armando until the sample is backup.pick_distance from the base
+          of Armando
+    7-11  PickPlaceSample to Armando (BaseStopped first): pick, deposit, HOME
+    12    next cycle: ArmAtHome, exploration resumed
+  Only a sample without a feasible approach goal (all the candidates rejected) is
+  marked NOT_EXTRACTED (excluded for exclusion_cooldown). Any other failure (navigation, camera
+  of Armando, BackUp, pick and place) leaves it DETECTED: WaitForSample retries it after the
+  other samples. A failed cycle restarts after 1 s.
+-->
+<root BTCPP_format="4" main_tree_to_execute="Mission">
+  <BehaviorTree ID="Mission">
+    <Repeat num_cycles="-1">
+      <Fallback>
+        <Sequence name="cycle">
+          <ArmAtHome/>
+          <SetExploration enable="true"/>
+          <WaitForSample sample="{sample}" sample_pose="{sample_pose}"/>
+          <SetExploration enable="false"/>
+          <Fallback name="approach_goal_or_exclude">
+            <ComputeApproachGoal sample="{sample}" goal="{goal}"/>
+            <ForceFailure>
+              <MarkSample sample="{sample}"/>
+            </ForceFailure>
+          </Fallback>
+          <ArmAtHome/>
+          <NavigateToGoal goal="{goal}"/>
+          <ArmAtHome/>
+          <SpinToSample sample="{sample}" sample_pose="{sample_pose}"/>
+          <ArmAtHome/>
+          <BackUpToSample sample="{sample}" sample_pose="{sample_pose}"/>
+          <PickPlaceSample sample="{sample}" sample_pose="{sample_pose}"/>
+        </Sequence>
+        <Sleep msec="1000"/>
+      </Fallback>
+    </Repeat>
+  </BehaviorTree>
+</root>

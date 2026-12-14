@@ -1,0 +1,23 @@
+# explore_lite (src/m-explore-ros2, vendor package) parameters for the rover.
+# Same values as explore_lite/config/params.yaml (and the Robotics Lab class reference) except
+# the ROVER values below. Exploration runs only with SLAM: the frontiers are searched on the live
+# /map of slam_toolbox (map / map_updates: plain 0/100/-1 occupancy, no inflation).
+# explore_lite blacklists a frontier for good when its NavigateToPose goal is ABORTED or when the
+# rover gets no closer to it for progress_timeout; the exploration ends when every frontier left
+# is blacklisted or shorter than min_frontier_size.
+/**:
+  ros__parameters:
+    robot_base_frame: fra2mo_base_footprint   # ROVER (vendor default: base_link)
+    return_to_init: true
+    costmap_topic: map
+    costmap_updates_topic: map_updates
+    visualize: true                           # frontiers on explore/frontiers (RViz MarkerArray)
+    planner_frequency: 0.15
+    progress_timeout: 60.0                    # ROVER (vendor: 30.0): sim time; slow goals around
+                                              # rocks (recoveries) are not blacklisted
+    potential_scale: 3.0
+    orientation_scale: 0.0
+    gain_scale: 1.0
+    transform_tolerance: 0.3
+    min_frontier_size: 0.5                    # ROVER (vendor: 0.75): also gaps between rocks
+                                              # and small shadow areas behind obstacles

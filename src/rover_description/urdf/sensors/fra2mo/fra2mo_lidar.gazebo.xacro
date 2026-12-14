@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo Harmonic gpu_lidar of Fra2mo. Defaults = original values
+  (640 samples, 360 deg, 0.1-12 m, 10 Hz, no noise).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="fra2mo_lidar_gazebo" params="
+      prefix:=fra2mo_lidar
+      topic:=/fra2mo/scan
+      samples:=640
+      min_angle:=-3.14159
+      max_angle:=3.14159
+      range_min:=0.1
+      range_max:=12.0
+      range_resolution:=0.01
+      update_rate:=10
+      noise_stddev:=0.0">
+
+    <gazebo reference="${prefix}_link">
+      <sensor name="${prefix}" type="gpu_lidar">
+        <gz_frame_id>${prefix}_link</gz_frame_id>
+        <pose>0 0 0 0 0 0</pose>
+        <topic>${topic}</topic>
+        <update_rate>${update_rate}</update_rate>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>${samples}</samples>
+              <resolution>1</resolution>
+              <min_angle>${min_angle}</min_angle>
+              <max_angle>${max_angle}</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>${range_min}</min>
+            <max>${range_max}</max>
+            <resolution>${range_resolution}</resolution>
+          </range>
+          <xacro:if value="${noise_stddev > 0}">
+            <noise>
+              <type>gaussian</type>
+              <mean>0.0</mean>
+              <stddev>${noise_stddev}</stddev>
+            </noise>
+          </xacro:if>
+        </ray>
+        <always_on>1</always_on>
+        <visualize>true</visualize>
+      </sensor>
+    </gazebo>
+
+  </xacro:macro>
+
+</robot>

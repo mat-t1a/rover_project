@@ -1,0 +1,3 @@
+# Mutual exclusion, Armando -> Fra2mo: does the rover stand still (speed thresholds)?
+---
+bool stopped

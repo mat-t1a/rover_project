@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rover_perception</name>
+  <version>0.1.0</version>
+  <description>
+    Perception of the rover. sample_detector_node: coloured samples, one message per sample, with
+    the same logic for the eye-in-hand camera of Armando (ray intersected with the ground plane)
+    and the D435 of Fra2mo (median depth of the blob). ArUco markers of the container: aruco_ros
+    marker_publisher on the camera of Armando only. Target: ROS 2 Humble + Gazebo Harmonic.
+  </description>
+  <maintainer email="root@todo.todo">root</maintainer>
+  <license>TODO: License declaration</license>
+
+  <!-- sample_detector_node -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>vision_msgs</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>image_geometry</exec_depend>
+  <exec_depend>message_filters</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>tf_transformations</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <!-- aruco.launch.py: ArUco markers of the container -->
+  <exec_depend>aruco_ros</exec_depend>
+  <exec_depend>aruco_msgs</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

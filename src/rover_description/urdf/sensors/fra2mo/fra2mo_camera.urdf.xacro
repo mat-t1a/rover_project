@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+  SENSOR: Fra2mo front RGB-D camera (Intel RealSense D435), official `sensor_d435` macro of
+  realsense2_description (nominal extrinsics, mesh).
+
+  Interface:
+    <xacro:fra2mo_camera parent="fra2mo_camera_mount_link" prefix="fra2mo_camera">
+      <origin .../>
+    </xacro:fra2mo_camera>
+
+  Main frames: ${prefix}_bottom_screw_frame, ${prefix}_link, ${prefix}_depth_frame,
+    ${prefix}_depth_optical_frame, ${prefix}_color_frame, ${prefix}_color_optical_frame
+  Gazebo sensor: fra2mo_camera.gazebo.xacro
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find realsense2_description)/urdf/_d435.urdf.xacro"/>
+
+  <xacro:macro name="fra2mo_camera" params="parent *origin prefix:=fra2mo_camera">
+    <xacro:sensor_d435 parent="${parent}" name="${prefix}" use_nominal_extrinsics="true" add_plug="false" use_mesh="true">
+      <xacro:insert_block name="origin"/>
+    </xacro:sensor_d435>
+  </xacro:macro>
+
+</robot>

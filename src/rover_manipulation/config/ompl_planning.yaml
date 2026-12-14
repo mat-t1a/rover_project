@@ -1,0 +1,35 @@
+# OMPL planners of the arm groups (same chain, one group per task priority of arm_goal; RRTConnect:
+# the default of MoveIt, bidirectional, fast for joint-space goals)
+/**:
+  ros__parameters:
+    ompl:
+      planner_configs:
+        RRTConnectkConfigDefault:
+          type: geometric::RRTConnect
+          range: 0.0  # max motion added to the tree (0.0: set in setup())
+        RRTkConfigDefault:
+          type: geometric::RRT
+          range: 0.0
+          goal_bias: 0.05
+        PRMkConfigDefault:
+          type: geometric::PRM
+          max_nearest_neighbors: 10
+      armando_arm_position_first:
+        default_planner_config: RRTConnectkConfigDefault
+        planner_configs:
+          - RRTConnectkConfigDefault
+          - RRTkConfigDefault
+          - PRMkConfigDefault
+        # collision checking resolution along the path (fraction of the state space extent).
+        # Extent of the 4 arm joints in [-3.14, 3.14]: sqrt(4) * 6.28 = 12.6 rad, so one check
+        # every 0.0063 rad (~2 mm at the fingers with the arm stretched). With 0.005 (0.063 rad,
+        # ~2 cm) OMPL accepted a direct segment through the 5 mm side wall of the container
+        # and MoveIt rejected the interpolated path ("Computed path is not valid")
+        longest_valid_segment_fraction: 0.0005
+      armando_arm_orientation_first:
+        default_planner_config: RRTConnectkConfigDefault
+        planner_configs:
+          - RRTConnectkConfigDefault
+          - RRTkConfigDefault
+          - PRMkConfigDefault
+        longest_valid_segment_fraction: 0.0005   # as armando_arm_position_first

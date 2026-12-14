@@ -1,0 +1,21 @@
+# Graspable samples of the worlds: single source for
+#   urdf/rover_gazebo_samples.urdf.xacro   one DetachableJoint on the Armando gripper per model
+#   launch/sim.launch.py                   bridge of their topics and detach right after the spawn
+# The names MUST match the models of worlds/mars_full.sdf: gz-sim
+# prints "Child Model ... could not be found" at every step for a model that does not exist.
+#   /armando/gripper/<model>/attach   std_msgs/Empty   ROS -> gz
+#   /armando/gripper/<model>/detach   std_msgs/Empty   ROS -> gz
+#   /armando/gripper/<model>/state    std_msgs/String  gz -> ROS ("attached" | "detached")
+
+child_link: link
+
+models:
+  - sample_red_1
+  - sample_red_2
+  - sample_green_1
+  - sample_green_2
+  - sample_blue_1
+  - sample_blue_2
+  - sample_yellow_1
+  - sample_yellow_2
+  - sample_green_3

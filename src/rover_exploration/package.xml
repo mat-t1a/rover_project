@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rover_exploration</name>
+  <version>0.1.0</version>
+  <description>
+    Autonomous frontier exploration of the rover: explore_lite (src/m-explore-ros2, vendor package
+    not modified) sending NavigateToPose goals to Nav2 (rover_navigation), with the live SLAM map
+    or with a saved map + AMCL (rover_localization). It checks that localization and Nav2 are
+    active and starts no duplicate node.
+    Target: ROS 2 Humble + Gazebo Harmonic.
+  </description>
+  <maintainer email="root@todo.todo">root</maintainer>
+  <license>TODO: License declaration</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- Launch infrastructure -->
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <!-- Exploration -->
+  <exec_depend>explore_lite</exec_depend>
+
+  <!-- initial_motion.py -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
+  <exec_depend>nav2_simple_commander</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

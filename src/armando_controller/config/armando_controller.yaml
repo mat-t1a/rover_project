@@ -1,0 +1,43 @@
+# armando_controller_node parameters (ROS 2 Humble).
+# Joint names, effort limits and viscous damping are read from the URDF
+# (robot_description of the complete rover), not repeated here.
+armando_controller:
+  ros__parameters:
+    # KDL chain: arm base -> end-effector
+    base_link: armando_base_link
+    tip_link: armando_tcp_link
+    gravity: [0.0, 0.0, -9.81]     # in base_link (rover on flat ground)
+
+    # Joint-space feedback linearization (the only control law of this node)
+    #   tau = M(q) a + C(q, qd) qd + g(q) + D qd
+    #   a   = qdd_d + Kd (qd_d - qd) + Kp (q_d - q) + Ki int(q_d - q) dt
+    # Error dynamics e_dd + Kd e_d + Kp e = 0: Kp = wn^2, Kd = 2 zeta wn (Siciliano 6.4.2).
+    # wn = 20 rad/s, zeta = 1 (wn * dt = 0.08 with the 4 ms sampling of /joint_states, 250 Hz).
+    # The stiffness seen by an unmodelled torque is M(q) Kp: the wrist has a very small inertia,
+    # so a lower wn leaves visible steady-state errors (wn = 10: ~0.04 rad on the wrist pitch in
+    # Gazebo, wn = 20: < 0.01 rad).
+    # Integral action on top (unmodelled torques on the low-inertia wrist left ~0.02 rad of
+    # steady-state error with Kp, Kd only; ki: 0.0 gives the plain PD feedback).
+    # s^3 + Kd s^2 + Kp s + Ki is stable for Ki < Kd Kp = 16000; Ki = 2000 places the integral
+    # zero at Ki / Kp = 5 rad/s.
+    joint:
+      kp: 400.0
+      kd: 40.0
+      ki: 2000.0
+      integral_limit: 0.01         # [rad s] saturation of int(q_d - q) dt (anti-windup)
+
+    # Start-up: from the measured configuration (the arm sags under gravity until the effort
+    # controller is active) to the home configuration, as a joint trajectory of home.duration.
+    home:
+      # [rad] armando_joint_1..4 = SRDF group_state "home" (-90 deg, -0.391, 0.992, 1.85 rad):
+      # arm turned toward the rear, eye-in-hand camera on the ground behind the rover
+      # (rover_description srdf/rover.srdf.xacro)
+      positions: [-1.5708, -0.391, 0.992, 1.85]
+      duration: 5.0                    # [s] (largest motion 1.85 rad; joint velocity limit 1 rad/s)
+
+    # FollowJointTrajectory success: |q_goal - q| <= position_tolerance for every joint and
+    # |qd| <= velocity_tolerance, within time_tolerance after the end of the trajectory.
+    goal:
+      position_tolerance: 0.01     # [rad]
+      velocity_tolerance: 0.05     # [rad/s]
+      time_tolerance: 1.0          # [s]

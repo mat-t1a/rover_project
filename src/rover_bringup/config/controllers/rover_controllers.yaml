@@ -1,0 +1,81 @@
+# ros2_control configuration of the rover in Gazebo (ROS 2 Humble), loaded by the gz_ros2_control
+# plugin of urdf/rover_gazebo.urdf.xacro together with the Armando arm file
+# (armando_effort_controllers.yaml).
+# One controller manager for the whole robot -> one /joint_states.
+#   joint_state_broadcaster      /joint_states of every joint (wheels, caster, arm, gripper, fingers)
+#   fra2mo_base_controller       diff_drive_controller: /fra2mo/cmd_vel -> wheels, /fra2mo/odom + TF
+#   armando_gripper_controller   gripper, position command
+
+controller_manager:
+  ros__parameters:
+    # 1000 Hz = Gazebo physics rate (1 ms step): the arm torques of armando_effort_controller are
+    # applied at every physics step. Controllers that do not need it run slower (update_rate
+    # below).
+    update_rate: 1000  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    fra2mo_base_controller:
+      type: diff_drive_controller/DiffDriveController
+
+    armando_gripper_controller:
+      type: position_controllers/JointGroupPositionController
+
+joint_state_broadcaster:
+  ros__parameters:
+    update_rate: 250  # Hz, /joint_states rate (must divide the controller manager rate)
+
+# Fra2mo base. It is the ONLY source of the global motion of the whole robot:
+#   /fra2mo/odom               (remapped from ~/odom)
+#   TF odom -> fra2mo_base_footprint
+# Command: /fra2mo/cmd_vel geometry_msgs/Twist (remapped from ~/cmd_vel_unstamped).
+# Wheel geometry MUST match rover_description/urdf/components/fra2mo/fra2mo.urdf.xacro.
+# Limits = original gz DiffDrive plugin limits.
+
+fra2mo_base_controller:
+  ros__parameters:
+    left_wheel_names: ["fra2mo_left_wheel_joint"]
+    right_wheel_names: ["fra2mo_right_wheel_joint"]
+
+    wheel_separation: 0.124    # = fra2mo_wheel_separation = 2 * fra2mo_wheel_y (wheel joint origins)
+    wheel_radius: 0.035        # = fra2mo_wheel_radius
+    wheel_separation_multiplier: 1.0
+    left_wheel_radius_multiplier: 1.0
+    right_wheel_radius_multiplier: 1.0
+
+    publish_rate: 50.0         # original odom_publish_frequency
+    odom_frame_id: odom
+    base_frame_id: fra2mo_base_footprint
+    tf_frame_prefix_enable: false
+    enable_odom_tf: true
+    pose_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
+    twist_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
+
+    open_loop: false
+    position_feedback: true
+    cmd_vel_timeout: 0.5
+    use_stamped_vel: false     # Humble: plain Twist on ~/cmd_vel_unstamped (Nav2/teleop compatible)
+
+    linear.x.has_velocity_limits: true
+    linear.x.has_acceleration_limits: true
+    linear.x.has_jerk_limits: false
+    linear.x.max_velocity: 2.0
+    linear.x.min_velocity: -2.0
+    linear.x.max_acceleration: 1.0
+    linear.x.min_acceleration: -1.0
+
+    angular.z.has_velocity_limits: true
+    angular.z.has_acceleration_limits: true
+    angular.z.has_jerk_limits: false
+    angular.z.max_velocity: 2.0
+    angular.z.min_velocity: -2.0
+    angular.z.max_acceleration: 1.0
+    angular.z.min_acceleration: -1.0
+
+# Commands /armando_gripper_controller/commands (std_msgs/Float64MultiArray), range [-0.6, 0.8];
+# the fingers follow through the mimic joints.
+armando_gripper_controller:
+  ros__parameters:
+    joints:
+      - armando_gripper_joint

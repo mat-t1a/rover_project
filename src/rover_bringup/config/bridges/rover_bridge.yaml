@@ -1,0 +1,62 @@
+# ros_gz_bridge configuration of the rover (gz topic names set in the rover_description
+# *.gazebo.xacro files of the sensors).
+# NOTE: /tf and /joint_states are NOT bridged: they come from ros2_control
+# (diff_drive_controller + joint_state_broadcaster) and robot_state_publisher.
+# The DetachableJoint topics of the graspable samples are bridged by launch/sim.launch.py
+# (config/graspable_samples.yaml). The point cloud of the RGB-D sensor (gz /fra2mo/camera/points)
+# is not bridged: it is filled in the camera link convention but stamped with the optical frame.
+# The ROS cloud /fra2mo/camera/points is computed from the depth image + camera_info bridged here
+# by depth_image_proc point_cloud_xyz_node (launch/sim.launch.py).
+
+- ros_topic_name: "/clock"
+  gz_topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
+
+# Fra2mo 2D LiDAR
+- ros_topic_name: "/fra2mo/scan"
+  gz_topic_name: "/fra2mo/scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+# Fra2mo RGB-D camera (gz rgbd_camera topic prefix: /fra2mo/camera), frame
+# fra2mo_camera_depth_optical_frame
+- ros_topic_name: "/fra2mo/camera/image_raw"
+  gz_topic_name: "/fra2mo/camera/image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/fra2mo/camera/depth/image_raw"
+  gz_topic_name: "/fra2mo/camera/depth_image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/fra2mo/camera/camera_info"
+  gz_topic_name: "/fra2mo/camera/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS
+
+# Armando camera
+- ros_topic_name: "/armando/camera/image_raw"
+  gz_topic_name: "/armando/camera/image_raw"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/armando/camera/camera_info"
+  gz_topic_name: "/armando/camera/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS
+
+# Armando gripper contact sensor
+- ros_topic_name: "/armando/gripper/contact"
+  gz_topic_name: "/armando/gripper/contact"
+  ros_type_name: "ros_gz_interfaces/msg/Contacts"
+  gz_type_name: "gz.msgs.Contacts"
+  direction: GZ_TO_ROS

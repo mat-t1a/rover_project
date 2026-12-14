@@ -1,0 +1,5 @@
+# Status of the registry sample nearest to `pose` (within the deduplication radius)
+geometry_msgs/PoseStamped pose
+uint8 status                            # Sample.EXTRACTED | Sample.NOT_EXTRACTED
+---
+bool success                            # false: no sample near `pose`

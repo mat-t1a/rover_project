@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rover_description</name>
+  <version>0.1.0</version>
+  <description>
+    Modular URDF/xacro description of the "rover" mobile manipulator
+    (Fra2mo mobile base + rear container + Armando arm): kinematics, meshes, ros2_control
+    interfaces and Gazebo sensors of the robot, static RViz2 visualisation.
+    The simulation (controllers, worlds, Gazebo launch, bridges) is in rover_bringup.
+    Target: ROS 2 Humble + Gazebo Harmonic.
+  </description>
+  <maintainer email="root@todo.todo">root</maintainer>
+  <license>TODO: License declaration</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- Launch infrastructure -->
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <!-- Robot description -->
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>realsense2_description</exec_depend>  <!-- D435 camera of Fra2mo -->
+
+  <!-- Static visualisation (launch/rviz.launch.py) -->
+  <exec_depend>joint_state_publisher_gui</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rover_manipulation</name>
+  <version>0.1.0</version>
+  <description>
+    MoveIt 2 configuration of the rover (planning groups armando_arm_position_first and
+    armando_arm_orientation_first of rover_description/srdf) and TCP pose goals of the Armando
+    arm with task priority (POSITION_FIRST | ORIENTATION_FIRST): approximate IK with the LMA
+    plugin of MoveIt, one orientation_vs_position weight per priority, collision-free planning
+    by MoveIt, execution through the FollowJointTrajectory action of armando_controller.
+    Target: ROS 2 Humble + Gazebo Harmonic.
+  </description>
+  <maintainer email="root@todo.todo">root</maintainer>
+  <license>TODO: License declaration</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- arm_goal node -->
+  <depend>rclcpp</depend>
+  <depend>eigen</depend>
+  <depend>geometry_msgs</depend>
+  <depend>moveit_core</depend>
+  <depend>moveit_msgs</depend>
+  <depend>moveit_ros_planning</depend>
+  <depend>moveit_ros_planning_interface</depend>
+  <depend>shape_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_eigen</depend>
+  <depend>tf2_geometry_msgs</depend>
+  <depend>tf2_ros</depend>
+
+  <!-- moveit.launch.py: move_group, OMPL, LMA kinematics plugin, controller manager, RViz -->
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>moveit_ros_move_group</exec_depend>
+  <exec_depend>moveit_planners_ompl</exec_depend>
+  <exec_depend>moveit_kinematics</exec_depend>
+  <exec_depend>moveit_simple_controller_manager</exec_depend>
+  <exec_depend>moveit_ros_visualization</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <!-- URDF + SRDF of the rover, trajectory execution (armando_controller, started by
+       rover_bringup/sim.launch.py) -->
+  <exec_depend>rover_description</exec_depend>
+  <exec_depend>armando_controller</exec_depend>
+  <!-- gripper_node -->
+  <depend>ros_gz_interfaces</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

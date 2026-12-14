@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Semantic description (SRDF) of the complete rover for MoveIt 2 (rover_manipulation).
+  The robot model is rover_description/urdf/robot.urdf.xacro (robot name "rover", root link
+  fra2mo_base_footprint = planning frame: the rover base is fixed while the arm moves).
+
+  - armando_arm_position_first, armando_arm_orientation_first: the same chain
+    armando_base_link -> armando_tcp_link (armando_joint_1..4), one group per task priority of
+    rover_manipulation/arm_goal. MoveIt binds the kinematics solver and its parameters to a
+    group: rover_manipulation/config/kinematics.yaml gives the two groups the LMA plugin with a
+    different orientation_vs_position weight
+  - armando_gripper: actuator joint + the two mimic finger joints (end effector of the arm)
+  - wheels and caster: passive joints (not planned)
+  - disable_collisions
+      rover body: pairs generated with
+        ros2 run moveit_setup_assistant collisions_updater
+      with the options (each prefixed by a double dash, not allowed inside an XML comment):
+        urdf robot.urdf.xacro, srdf <this file without the list>, output <out>, default, always,
+        trials 20000
+      arm (links moved by armando_joint_1..4): 6000 random arm + gripper configurations checked
+      with the /check_state_validity service of move_group (count and depth of the contacts of
+      every arm pair); the criteria are written above the list of the arm pairs.
+      Between a link of the arm and a link of the rover body (fra2mo, tow hitch, container)
+      only the Adjacent pair is disabled: the other pairs are the collisions MoveIt has to
+      avoid (arm against fra2mo or the container), and random sampling does not prove they
+      cannot happen.
+-->
+<robot name="rover" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Planning groups and end effector.
+       home (joints: -90 deg, -0.391, 0.992, 1.85 rad; armando_controller home.positions): arm turned
+       toward the rear of the rover, eye-in-hand camera looking at the ground behind it. The optical
+       axis meets the ground 0.80 m behind fra2mo_base_footprint; the lower part of the image
+       covers the ground Armando can still grasp (TCP pointing down: up to ~0.71 m): the rover
+       approaches the samples backwards and Armando sees them from HOME.
+       marker_view (joints: 90 deg, -0.47, 1.43, 1.50 rad): high pose above the container, camera
+       0.35 m above the ground looking down at the four ArUco markers (0.23-0.33 m away, all four
+       in the image, all four detected by aruco_ros with the 2.8 cm markers and the 1024x768
+       camera).
+       Collision-free with the gripper closed
+       (/check_state_validity) and far from the self-collision of joint 4 (bracket 3 - servo 5
+       above ~2.13 rad). -->
+  <group name="armando_arm_position_first">
+    <chain base_link="armando_base_link" tip_link="armando_tcp_link"/>
+  </group>
+  <group name="armando_arm_orientation_first">
+    <chain base_link="armando_base_link" tip_link="armando_tcp_link"/>
+  </group>
+  <group name="armando_gripper">
+    <joint name="armando_gripper_joint"/>
+    <joint name="armando_gripper_left_finger_joint"/>
+    <joint name="armando_gripper_right_finger_joint"/>
+  </group>
+  <group_state name="home" group="armando_arm_position_first">
+    <joint name="armando_joint_1" value="-1.5708"/>
+    <joint name="armando_joint_2" value="-0.391"/>
+    <joint name="armando_joint_3" value="0.992"/>
+    <joint name="armando_joint_4" value="1.85"/>
+  </group_state>
+  <group_state name="home" group="armando_arm_orientation_first">
+    <joint name="armando_joint_1" value="-1.5708"/>
+    <joint name="armando_joint_2" value="-0.391"/>
+    <joint name="armando_joint_3" value="0.992"/>
+    <joint name="armando_joint_4" value="1.85"/>
+  </group_state>
+  <group_state name="marker_view" group="armando_arm_position_first">
+    <joint name="armando_joint_1" value="1.5708"/>
+    <joint name="armando_joint_2" value="-0.47"/>
+    <joint name="armando_joint_3" value="1.43"/>
+    <joint name="armando_joint_4" value="1.50"/>
+  </group_state>
+  <group_state name="marker_view" group="armando_arm_orientation_first">
+    <joint name="armando_joint_1" value="1.5708"/>
+    <joint name="armando_joint_2" value="-0.47"/>
+    <joint name="armando_joint_3" value="1.43"/>
+    <joint name="armando_joint_4" value="1.50"/>
+  </group_state>
+  <group_state name="open" group="armando_gripper">
+    <joint name="armando_gripper_joint" value="0.8"/>
+  </group_state>
+  <group_state name="home" group="armando_gripper">
+    <joint name="armando_gripper_joint" value="0.7"/>
+  </group_state>
+  <group_state name="closed" group="armando_gripper">
+    <joint name="armando_gripper_joint" value="-0.6"/>
+  </group_state>
+  <end_effector name="armando_gripper" parent_link="armando_gripper_base_link" group="armando_gripper" parent_group="armando_arm_position_first"/>
+  <passive_joint name="fra2mo_left_wheel_joint"/>
+  <passive_joint name="fra2mo_right_wheel_joint"/>
+  <passive_joint name="container_caster_steer_joint"/>
+  <passive_joint name="container_caster_wheel_joint"/>
+
+  <!-- Rover body: links rigidly attached to each other (never move relative to each other) -->
+  <disable_collisions link1="armando_base_link" link2="container_aruco_23_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="container_aruco_24_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="container_aruco_25_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="container_aruco_26_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="container_bottom_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_base_link" link2="container_caster_fork_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="container_caster_support_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_base_link" link2="container_caster_wheel_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="container_divider_long_link" reason="Default"/>
+  <disable_collisions link1="armando_base_link" link2="container_divider_trans_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="container_wall_front_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="container_wall_left_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="container_wall_rear_link" reason="Default"/>
+  <disable_collisions link1="armando_base_link" link2="container_wall_right_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="armando_base_link" link2="tow_hitch_link" reason="Adjacent"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_aruco_24_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_aruco_25_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_aruco_26_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_bottom_link" reason="Adjacent"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_caster_fork_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_caster_support_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_caster_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_divider_long_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_divider_trans_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_wall_front_link" reason="Default"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_wall_left_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_wall_rear_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="container_wall_right_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_23_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_aruco_25_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_aruco_26_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_bottom_link" reason="Adjacent"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_caster_fork_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_caster_support_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_caster_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_divider_long_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_divider_trans_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_wall_front_link" reason="Default"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_wall_left_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_wall_rear_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="container_wall_right_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_24_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="container_aruco_26_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="container_bottom_link" reason="Adjacent"/>
+  <disable_collisions link1="container_aruco_25_link" link2="container_caster_fork_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="container_caster_support_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="container_caster_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="container_divider_long_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="container_divider_trans_link" reason="Default"/>
+  <disable_collisions link1="container_aruco_25_link" link2="container_wall_front_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="container_wall_left_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="container_wall_rear_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="container_wall_right_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_25_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="container_bottom_link" reason="Adjacent"/>
+  <disable_collisions link1="container_aruco_26_link" link2="container_caster_fork_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="container_caster_support_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="container_caster_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="container_divider_long_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="container_divider_trans_link" reason="Default"/>
+  <disable_collisions link1="container_aruco_26_link" link2="container_wall_front_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="container_wall_left_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="container_wall_rear_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="container_wall_right_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_aruco_26_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="container_bottom_link" link2="container_caster_fork_link" reason="Never"/>
+  <disable_collisions link1="container_bottom_link" link2="container_caster_support_link" reason="Adjacent"/>
+  <disable_collisions link1="container_bottom_link" link2="container_caster_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_bottom_link" link2="container_divider_long_link" reason="Adjacent"/>
+  <disable_collisions link1="container_bottom_link" link2="container_divider_trans_link" reason="Adjacent"/>
+  <disable_collisions link1="container_bottom_link" link2="container_wall_front_link" reason="Adjacent"/>
+  <disable_collisions link1="container_bottom_link" link2="container_wall_left_link" reason="Adjacent"/>
+  <disable_collisions link1="container_bottom_link" link2="container_wall_rear_link" reason="Adjacent"/>
+  <disable_collisions link1="container_bottom_link" link2="container_wall_right_link" reason="Adjacent"/>
+  <disable_collisions link1="container_bottom_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_bottom_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_bottom_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_bottom_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_bottom_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_bottom_link" link2="tow_hitch_link" reason="Adjacent"/>
+  <disable_collisions link1="container_caster_fork_link" link2="container_caster_support_link" reason="Adjacent"/>
+  <disable_collisions link1="container_caster_fork_link" link2="container_caster_wheel_link" reason="Adjacent"/>
+  <disable_collisions link1="container_caster_fork_link" link2="container_divider_long_link" reason="Never"/>
+  <disable_collisions link1="container_caster_fork_link" link2="container_divider_trans_link" reason="Never"/>
+  <disable_collisions link1="container_caster_fork_link" link2="container_wall_front_link" reason="Never"/>
+  <disable_collisions link1="container_caster_fork_link" link2="container_wall_left_link" reason="Never"/>
+  <disable_collisions link1="container_caster_fork_link" link2="container_wall_rear_link" reason="Never"/>
+  <disable_collisions link1="container_caster_fork_link" link2="container_wall_right_link" reason="Never"/>
+  <disable_collisions link1="container_caster_fork_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_caster_fork_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_caster_fork_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_caster_fork_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_caster_fork_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_caster_fork_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="container_caster_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="container_divider_long_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="container_divider_trans_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="container_wall_front_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="container_wall_left_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="container_wall_rear_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="container_wall_right_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_caster_support_link" link2="tow_hitch_link" reason="Adjacent"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="container_divider_long_link" reason="Never"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="container_divider_trans_link" reason="Never"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="container_wall_front_link" reason="Never"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="container_wall_left_link" reason="Never"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="container_wall_rear_link" reason="Never"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="container_wall_right_link" reason="Never"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_caster_wheel_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="container_divider_long_link" link2="container_divider_trans_link" reason="Default"/>
+  <disable_collisions link1="container_divider_long_link" link2="container_wall_front_link" reason="Default"/>
+  <disable_collisions link1="container_divider_long_link" link2="container_wall_left_link" reason="Never"/>
+  <disable_collisions link1="container_divider_long_link" link2="container_wall_rear_link" reason="Default"/>
+  <disable_collisions link1="container_divider_long_link" link2="container_wall_right_link" reason="Never"/>
+  <disable_collisions link1="container_divider_long_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_divider_long_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_divider_long_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_divider_long_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_divider_long_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_divider_long_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="container_divider_trans_link" link2="container_wall_front_link" reason="Never"/>
+  <disable_collisions link1="container_divider_trans_link" link2="container_wall_left_link" reason="Default"/>
+  <disable_collisions link1="container_divider_trans_link" link2="container_wall_rear_link" reason="Never"/>
+  <disable_collisions link1="container_divider_trans_link" link2="container_wall_right_link" reason="Default"/>
+  <disable_collisions link1="container_divider_trans_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_divider_trans_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_divider_trans_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_divider_trans_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_divider_trans_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_divider_trans_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="container_wall_front_link" link2="container_wall_left_link" reason="Default"/>
+  <disable_collisions link1="container_wall_front_link" link2="container_wall_rear_link" reason="Never"/>
+  <disable_collisions link1="container_wall_front_link" link2="container_wall_right_link" reason="Default"/>
+  <disable_collisions link1="container_wall_front_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_wall_front_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_wall_front_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_wall_front_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_wall_front_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_wall_front_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="container_wall_left_link" link2="container_wall_rear_link" reason="Default"/>
+  <disable_collisions link1="container_wall_left_link" link2="container_wall_right_link" reason="Never"/>
+  <disable_collisions link1="container_wall_left_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_wall_left_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_wall_left_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_wall_left_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_wall_left_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_wall_left_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="container_wall_rear_link" link2="container_wall_right_link" reason="Default"/>
+  <disable_collisions link1="container_wall_rear_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_wall_rear_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_wall_rear_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_wall_rear_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_wall_rear_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_wall_rear_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="container_wall_right_link" link2="fra2mo_base_link" reason="Never"/>
+  <disable_collisions link1="container_wall_right_link" link2="fra2mo_camera_link" reason="Never"/>
+  <disable_collisions link1="container_wall_right_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_wall_right_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="container_wall_right_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="container_wall_right_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="fra2mo_base_link" link2="fra2mo_camera_link" reason="Adjacent"/>
+  <disable_collisions link1="fra2mo_base_link" link2="fra2mo_left_wheel_link" reason="Adjacent"/>
+  <disable_collisions link1="fra2mo_base_link" link2="fra2mo_lidar_link" reason="Adjacent"/>
+  <disable_collisions link1="fra2mo_base_link" link2="fra2mo_right_wheel_link" reason="Adjacent"/>
+  <disable_collisions link1="fra2mo_base_link" link2="tow_hitch_link" reason="Adjacent"/>
+  <disable_collisions link1="fra2mo_camera_link" link2="fra2mo_left_wheel_link" reason="Never"/>
+  <disable_collisions link1="fra2mo_camera_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="fra2mo_camera_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="fra2mo_camera_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="fra2mo_left_wheel_link" link2="fra2mo_lidar_link" reason="Never"/>
+  <disable_collisions link1="fra2mo_left_wheel_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="fra2mo_left_wheel_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="fra2mo_lidar_link" link2="fra2mo_right_wheel_link" reason="Never"/>
+  <disable_collisions link1="fra2mo_lidar_link" link2="tow_hitch_link" reason="Never"/>
+  <disable_collisions link1="fra2mo_right_wheel_link" link2="tow_hitch_link" reason="Never"/>
+
+  <!-- Arm links (moved by armando_joint_1..4 and by the gripper). Disabled pairs:
+       Adjacent  links connected by a joint
+       Always    in contact in every sampled configuration
+       Never     never in contact in the sampled configurations
+       User      parts mounted on the two sides of the same joint (or on the gripper slide)
+                 whose meshes overlap by less than 6 mm around the joint axis in every sampled
+                 configuration: overlap of the servo meshes, not a collision of the real arm
+       All the other arm pairs are checked (folding of the arm onto itself). -->
+  <disable_collisions link1="armando_bracket_2_link" link2="armando_servo_2_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_bracket_2_link" link2="armando_servo_3_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_bracket_3_link" link2="armando_servo_3_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_bracket_3_link" link2="armando_servo_4_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_camera_link" link2="armando_camera_spacer_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_camera_spacer_link" link2="armando_servo_5_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_gripper_base_link" link2="armando_gripper_left_finger_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_gripper_base_link" link2="armando_gripper_right_finger_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_gripper_base_link" link2="armando_servo_5_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_link_1" link2="armando_servo_2_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_servo_4_link" link2="armando_wrist_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_servo_5_link" link2="armando_wrist_link" reason="Adjacent"/>
+  <disable_collisions link1="armando_camera_spacer_link" link2="armando_wrist_link" reason="Always"/>
+  <disable_collisions link1="armando_bracket_2_link" link2="armando_camera_spacer_link" reason="Never"/>
+  <disable_collisions link1="armando_bracket_3_link" link2="armando_camera_spacer_link" reason="Never"/>
+  <disable_collisions link1="armando_camera_link" link2="armando_gripper_base_link" reason="Never"/>
+  <disable_collisions link1="armando_camera_link" link2="armando_gripper_left_finger_link" reason="Never"/>
+  <disable_collisions link1="armando_camera_link" link2="armando_gripper_right_finger_link" reason="Never"/>
+  <disable_collisions link1="armando_camera_link" link2="armando_servo_3_link" reason="Never"/>
+  <disable_collisions link1="armando_camera_link" link2="armando_servo_5_link" reason="Never"/>
+  <disable_collisions link1="armando_camera_link" link2="armando_wrist_link" reason="Never"/>
+  <disable_collisions link1="armando_camera_spacer_link" link2="armando_gripper_base_link" reason="Never"/>
+  <disable_collisions link1="armando_camera_spacer_link" link2="armando_gripper_left_finger_link" reason="Never"/>
+  <disable_collisions link1="armando_camera_spacer_link" link2="armando_gripper_right_finger_link" reason="Never"/>
+  <disable_collisions link1="armando_camera_spacer_link" link2="armando_servo_3_link" reason="Never"/>
+  <disable_collisions link1="armando_gripper_base_link" link2="armando_servo_4_link" reason="Never"/>
+  <disable_collisions link1="armando_gripper_base_link" link2="armando_wrist_link" reason="Never"/>
+  <disable_collisions link1="armando_gripper_left_finger_link" link2="armando_gripper_right_finger_link" reason="Never"/>
+  <disable_collisions link1="armando_gripper_left_finger_link" link2="armando_servo_4_link" reason="Never"/>
+  <disable_collisions link1="armando_gripper_left_finger_link" link2="armando_wrist_link" reason="Never"/>
+  <disable_collisions link1="armando_gripper_right_finger_link" link2="armando_servo_4_link" reason="Never"/>
+  <disable_collisions link1="armando_gripper_right_finger_link" link2="armando_wrist_link" reason="Never"/>
+  <disable_collisions link1="armando_link_1" link2="armando_servo_3_link" reason="Never"/>
+  <disable_collisions link1="armando_servo_2_link" link2="armando_servo_3_link" reason="Never"/>
+  <disable_collisions link1="armando_servo_3_link" link2="armando_servo_4_link" reason="Never"/>
+  <disable_collisions link1="armando_servo_3_link" link2="armando_wrist_link" reason="Never"/>
+  <disable_collisions link1="armando_bracket_2_link" link2="armando_bracket_3_link" reason="User"/>
+  <disable_collisions link1="armando_bracket_2_link" link2="armando_link_1" reason="User"/>
+  <disable_collisions link1="armando_bracket_2_link" link2="armando_servo_4_link" reason="User"/>
+  <disable_collisions link1="armando_bracket_3_link" link2="armando_camera_link" reason="User"/>
+  <disable_collisions link1="armando_bracket_3_link" link2="armando_wrist_link" reason="User"/>
+  <disable_collisions link1="armando_camera_link" link2="armando_servo_4_link" reason="User"/>
+  <disable_collisions link1="armando_camera_spacer_link" link2="armando_servo_4_link" reason="User"/>
+  <disable_collisions link1="armando_gripper_left_finger_link" link2="armando_servo_5_link" reason="User"/>
+  <disable_collisions link1="armando_gripper_right_finger_link" link2="armando_servo_5_link" reason="User"/>
+  <disable_collisions link1="armando_servo_4_link" link2="armando_servo_5_link" reason="User"/>
+
+  <!-- Arm base on the container mount -->
+  <disable_collisions link1="armando_base_link" link2="armando_link_1" reason="Adjacent"/>
+
+</robot>

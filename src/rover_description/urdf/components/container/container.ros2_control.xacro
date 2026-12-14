@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control interfaces of the container.
+  The container is passive: NO command interfaces and NO controllers.
+  Its two caster joints expose state interfaces only, so that
+  joint_state_broadcaster publishes them on /joint_states and
+  robot_state_publisher can complete the TF tree.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rover_description)/urdf/common/ros2_control_macros.xacro"/>
+
+  <xacro:macro name="container_ros2_control" params="prefix:=container">
+    <ros2_control name="${prefix}_system" type="system">
+      <xacro:rover_hardware/>
+      <xacro:passive_joint_interface name="${prefix}_caster_steer_joint"/>
+      <xacro:passive_joint_interface name="${prefix}_caster_wheel_joint"/>
+    </ros2_control>
+  </xacro:macro>
+
+</robot>

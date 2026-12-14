@@ -1,0 +1,66 @@
+<?xml version="1.0"?>
+<!--
+  ASSEMBLY: Armando subsystem = Armando arm + eye-in-hand camera
+            (+ its ros2_control block and its Gazebo extensions).
+  Sensor mounting transform (camera on the last servo) is defined HERE, once.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rover_description)/urdf/components/armando/armando.urdf.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/components/armando/armando.ros2_control.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/components/armando/armando.gazebo.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/sensors/armando/armando_camera.urdf.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/sensors/armando/armando_camera.gazebo.xacro"/>
+
+  <xacro:macro name="armando_system" params="
+      parent
+      *origin
+      prefix:=armando
+      use_camera:=true">
+
+    <!-- Arm -->
+    <xacro:armando parent="${parent}" prefix="${prefix}">
+      <xacro:insert_block name="origin"/>
+    </xacro:armando>
+
+    <!--
+      Eye-in-hand camera: spacer on the last servo.
+      body_rpy = yaw pi: the camera looks TOWARD the gripper fingers (optical z on the finger
+      side). Image not mirrored.
+      + roll pi (about the viewing axis): the image was upside down, with the fingers (TCP) in
+      the UPPER half of the image, so with the arm stretched horizontally the ground appeared
+      at the top. Now the fingers are in the lower half, as for a camera mounted on top of
+      the wrist. Same position and viewing direction; the image is rotated by 180 deg.
+      + tilt toward the gripper (armando_camera_tilt, rotation about the camera y axis, rpy pitch
+      -tilt because of the roll pi): the grasped object and the fingers enter the lower part of
+      the image, the rest of the image shows the scene.
+      Rendered with a 3 cm cube held at the TCP for 0-20 deg: at 10 deg the upper ~40% of the
+      image shows the scene, then the object, with the fingers at the bottom/sides; 15-20 deg
+      show more gripper but the object covers ~60% of the image.
+    -->
+    <xacro:property name="armando_camera_tilt" value="${6 * M_PI / 180}"/>
+    <xacro:if value="${use_camera}">
+      <xacro:armando_camera parent="${prefix}_servo_5_link" prefix="${prefix}_camera"
+          body_rpy="${M_PI} ${-armando_camera_tilt} ${M_PI}">
+        <!-- Spacer on the -x face of the servo. -->
+        <origin xyz="-0.016 0.0 -0.012" rpy="0.0 ${M_PI_2} 0.0"/>
+      </xacro:armando_camera>
+    </xacro:if>
+
+    <!-- Control interfaces -->
+    <xacro:armando_ros2_control prefix="${prefix}"/>
+
+    <!-- Gazebo extensions -->
+    <xacro:armando_gazebo prefix="${prefix}"/>
+    <xacro:if value="${use_camera}">
+      <!-- 1024x768 @ 15 Hz instead of the original 1920x1080 @ 30 Hz: at full HD the simulation ran at
+           ~5% of real time; 640x480 was too coarse for the ArUco markers seen at a grazing angle
+           from the high pose marker_view. Same 60 deg FOV. -->
+      <!-- near clip 0.01 m (original 0.1 m): the fingers and the grasped object are 2-5 cm away -->
+      <xacro:armando_camera_gazebo prefix="${prefix}_camera" topic="/${prefix}/camera/image_raw"
+          width="1024" height="768" update_rate="15" near="0.01"/>
+    </xacro:if>
+
+  </xacro:macro>
+
+</robot>

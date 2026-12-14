@@ -1,0 +1,18 @@
+# Armando arm controller (ROS 2 Humble), loaded with rover_controllers.yaml (controller manager,
+# gripper). The joints 1-4 have only the effort command interface:
+#   armando_effort_controller   JointGroupEffortController (active): torques on
+#                               /armando_effort_controller/commands, computed by the joint-space
+#                               feedback linearization of armando_controller_node
+
+controller_manager:
+  ros__parameters:
+    armando_effort_controller:
+      type: effort_controllers/JointGroupEffortController
+
+armando_effort_controller:
+  ros__parameters:
+    joints:
+      - armando_joint_1
+      - armando_joint_2
+      - armando_joint_3
+      - armando_joint_4

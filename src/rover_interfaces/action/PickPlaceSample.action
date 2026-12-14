@@ -1,0 +1,24 @@
+# Pick and place of a sample by Armando, requested by the mission of Fra2mo once the rover stands
+# still with the sample in the workspace of the arm. Armando leaves HOME only if Fra2mo stands
+# still (service BaseStopped); after any failure it returns to HOME before the result.
+
+# Goal
+string INITIALIZATION_MESSAGE="Sample pickup initialization"
+string message                          # INITIALIZATION_MESSAGE
+string color                            # red | green | blue | yellow
+geometry_msgs/PoseStamped sample_pose   # sample estimated by the mission (odom)
+---
+# Result
+string SUCCESS_MESSAGE="Sample deposited successfully, returned to HOME"
+string FAILURE_MESSAGE="Sample not deposited, returned HOME"
+bool success
+string message                          # SUCCESS_MESSAGE | FAILURE_MESSAGE
+---
+# Feedback
+string PHASE_LEAVING_HOME="leaving HOME"
+string PHASE_LOCATING_SAMPLE="locating sample"
+string PHASE_GRASPING="grasping"
+string PHASE_LOCATING_MARKER="locating marker"
+string PHASE_DEPOSITING="depositing"
+string PHASE_RETURNING_HOME="returning HOME"
+string phase

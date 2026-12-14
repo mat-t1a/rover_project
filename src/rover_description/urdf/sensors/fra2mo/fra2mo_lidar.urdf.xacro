@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!--
+  SENSOR: Fra2mo 2D LiDAR (body + scan frame).
+
+  Interface:
+    <xacro:fra2mo_lidar parent="fra2mo_lidar_mount_link" prefix="fra2mo_lidar">
+      <origin .../>
+    </xacro:fra2mo_lidar>
+
+  Frame: ${prefix}_link (frame_id of /fra2mo/scan; original `laser_frame`)
+  Gazebo sensor: fra2mo_lidar.gazebo.xacro
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rover_description)/urdf/common/inertia.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/common/materials.xacro"/>
+
+  <xacro:macro name="fra2mo_lidar" params="parent *origin prefix:=fra2mo_lidar">
+
+    <link name="${prefix}_link">
+      <inertial>
+        <origin xyz="0 0 0"/>
+        <mass value="0.1"/>
+        <xacro:cylinder_inertia m="0.1" r="0.037" h="0.04"/>
+      </inertial>
+      <visual>
+        <origin xyz="0.0 0.0 -0.031" rpy="0 0 ${-M_PI_2}"/>
+        <geometry>
+          <mesh filename="file://$(find rover_description)/meshes/fra2mo/lidar.stl" scale="0.001 0.001 0.001"/>
+        </geometry>
+        <xacro:rover_material color="white"/>
+      </visual>
+      <collision>
+        <origin xyz="0.0 0.0 -0.031" rpy="0 0 0"/>
+        <geometry>
+          <cylinder length="0.04" radius="0.037"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${prefix}_link"/>
+      <xacro:insert_block name="origin"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

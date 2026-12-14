@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<!--
+  ROBOT: integrated mobile manipulator "rover" = ONE physical robot, ONE kinematic tree.
+
+    odom (diff_drive_controller)
+     └ fra2mo_base_footprint ─ fra2mo_base_link            [fra2mo_system: base + LiDAR + RGB-D]
+          └ tow_hitch_link ─ tow_hitch_end_link             [tow_hitch: rigid drawbar]
+               └ container_base_link                        [container]
+               └ container_armando_mount_link
+                    └ armando_base_link ─ … ─ armando_tcp_link   [armando_system: arm + camera]
+
+  Only Fra2mo provides the global motion (odom -> fra2mo_base_footprint). Container and
+  Armando are rigidly attached below it, so they move with the base; Armando's joints come
+  from /joint_states. All MOUNTING TRANSFORMS between subsystems are defined in this file.
+
+  The <ros2_control> blocks and the sensors/Gazebo tags of the robot are part of the description.
+  The gz_ros2_control system plugin (controller configuration) and the DetachableJoint plugins of
+  the graspable samples belong to the simulation: rover_bringup/urdf/rover_gazebo*.urdf.xacro
+  include this file and add them.
+
+  xacro arguments
+    use_lidar, use_fra2mo_camera, use_armando_camera       true | false
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rover">
+
+  <xacro:arg name="use_lidar" default="true"/>
+  <xacro:arg name="use_fra2mo_camera" default="true"/>
+  <xacro:arg name="use_armando_camera" default="true"/>
+
+  <xacro:include filename="$(find rover_description)/urdf/assemblies/fra2mo_system.urdf.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/assemblies/armando_system.urdf.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/components/tow_hitch/tow_hitch.urdf.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/components/container/container.urdf.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/components/container/container.ros2_control.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/components/container/container.gazebo.xacro"/>
+
+  <!-- ===================================================================== -->
+  <!-- MOUNTING TRANSFORMS (single place)                                    -->
+  <!-- ===================================================================== -->
+  <!--
+    Rigid tow hitch fra2mo -> container (the container cannot rotate w.r.t. the base).
+      fra2mo_base_link (rear of the chassis, at hitch_z) -> tow_hitch_link (bar, length hitch_length)
+        -> tow_hitch_end_link -> container_base_link (front wall touching the bar end)
+    The container position therefore follows from the hitch length:
+      container centre x = -(fra2mo_base_radius + hitch_length + container_length / 2)
+  -->
+  <!-- Hitch dimensions: not exposed as xacro/launch arguments -->
+  <xacro:property name="hitch_length" value="0.02"/>     <!-- free length of the bar [m] -->
+  <xacro:property name="hitch_width" value="0.01"/>      <!-- bar size along y [m] -->
+  <xacro:property name="hitch_height" value="0.01"/>     <!-- bar size along z [m] -->
+  <xacro:property name="hitch_mass" value="0.1"/>
+  <xacro:property name="container_length" value="0.38"/>
+  <!-- container_base_link height in fra2mo_base_link -->
+  <xacro:property name="container_mount_z" value="0.015"/>
+  <!-- bar axis height in fra2mo_base_link: above the middle of the container front wall -->
+  <xacro:property name="hitch_z" value="${container_mount_z + 0.01 + 0.035}"/>
+  <!-- container_armando_mount_link (top of the rear wall) -> armando_base_link -->
+  <xacro:property name="armando_mount_xyz" value="0.0 -0.016 0.001"/>
+  <xacro:property name="armando_mount_rpy" value="0 0 0"/>
+
+  <!--
+    LiDAR blind sector of 7.5 deg on the rear (scan plane of fra2mo_lidar_link, z = 0.215 m),
+    sized for the container and the arm behind the LiDAR. Verified in Gazebo with Armando in HOME
+    (SRDF group_state "home", armando_controller home.positions: j1 -90 deg, arm behind the
+    container, camera on the ground behind it) in the empty world: no point of the robot in the
+    scan. The arm must be in HOME whenever the rover moves; out of HOME (manipulation, rover
+    standing still) it can appear in the scan. Angular resolution is kept equal to the original
+    (640 samples / 360 deg).
+  -->
+  <xacro:property name="lidar_blind_angle" value="${7.5 * DEG_TO_RAD}"/>
+  <xacro:property name="lidar_half_fov" value="${M_PI - lidar_blind_angle / 2}"/>
+  <xacro:property name="lidar_samples" value="${int(round(640 * (2 * lidar_half_fov) / (2 * M_PI)))}"/>
+
+  <!-- ===================================================================== -->
+  <!-- SUBSYSTEMS                                                            -->
+  <!-- ===================================================================== -->
+  <xacro:fra2mo_system
+      prefix="fra2mo"
+      use_lidar="$(arg use_lidar)"
+      lidar_min_angle="${-lidar_half_fov}"
+      lidar_max_angle="${lidar_half_fov}"
+      lidar_samples="${lidar_samples}"
+      use_camera="$(arg use_fra2mo_camera)"/>
+
+  <!-- Rigid tow hitch at the rear of the Fra2mo chassis -->
+  <xacro:tow_hitch parent="fra2mo_base_link" prefix="tow_hitch"
+      length="${hitch_length}" width="${hitch_width}" height="${hitch_height}" mass="${hitch_mass}">
+    <origin xyz="${-fra2mo_base_radius} 0 ${hitch_z}" rpy="0 0 0"/>
+  </xacro:tow_hitch>
+
+  <!-- Container hooked to the hitch end: front wall on the bar end.
+       height_above_ground: container_base_link height over the floor, so that the passive
+       caster wheel touches the ground. -->
+  <xacro:container parent="tow_hitch_end_link" prefix="container" length_x="${container_length}"
+      height_above_ground="${fra2mo_base_z + container_mount_z}">
+    <origin xyz="${-container_length / 2} 0 ${container_mount_z - hitch_z}" rpy="0 0 0"/>
+  </xacro:container>
+  <xacro:container_ros2_control prefix="container"/>
+  <xacro:container_gazebo prefix="container"/>
+
+  <xacro:armando_system
+      parent="container_armando_mount_link"
+      prefix="armando"
+      use_camera="$(arg use_armando_camera)">
+    <origin xyz="${armando_mount_xyz}" rpy="${armando_mount_rpy}"/>
+  </xacro:armando_system>
+
+</robot>

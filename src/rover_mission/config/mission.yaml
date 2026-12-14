@@ -1,0 +1,122 @@
+# Parameters of the sample mission (rover_mission launch/mission.launch.py).
+# Frame: odom for the control, the approach and the pose of the samples. Times: simulated
+# seconds.
+
+# Registry of the samples (rover_mission/sample_registry_node.py)
+sample_registry:
+  ros__parameters:
+    odom_frame: odom
+    base_frame: fra2mo_base_footprint
+    # [m] same colour within it = same sample (and SetSampleStatus): the D435 estimates of a
+    # sample 3-4 m away spread up to 0.3 m; samples of one colour are metres apart in mars_full
+    dedup_radius: 0.5
+    min_estimates: 5               # estimates before a new sample is published
+    exclusion_cooldown: 300.0      # [s] NOT_EXTRACTED samples ignored, then candidates again
+                                   # (<= 0: excluded for good)
+    # [m] x_min, x_max, y_min, y_max in base_frame: detections inside are samples in the container
+    # (footprint of Nav2 -0.55..0.12 x -0.115..0.115, plus 5 cm)
+    rover_box: [-0.6, 0.17, -0.17, 0.17]
+    home_only_camera: armando      # its detections only with the arm in HOME (ArmAtHome)
+    arm_at_home_service: /armando_pick_place/arm_at_home
+
+# Pick and place of Armando (rover_mission/armando_pick_place_server.py)
+armando_pick_place:
+  ros__parameters:
+    base_frame: fra2mo_base_footprint
+    arm_base_frame: armando_base_link
+    arm_group: armando_arm_position_first   # SRDF group of the group state home_state
+    home_state: home
+    home_tolerance: 0.05           # [rad] largest |q - q_home| of the arm in HOME
+    approach_height: 0.06          # [m] TCP above the sample centre: pre-grasp and lift
+    grasp_height: 0.005            # [m] TCP above the sample centre at the grasp
+    deposit_height: 0.06           # [m] TCP above the compartment centre at the release
+    # [m] TCP above the grasp point at the release of the recovery: the held sample goes back
+    # where it was grasped, outside the container (sample centre 0.015 m, dropped from ~1 cm)
+    release_height: 0.02
+    sample_match_radius: 0.10      # [m] eye-in-hand detection - goal sample (base_frame)
+    marker_view: marker_view       # SRDF group state: camera on the container markers
+    colors: [red, green, blue, yellow]
+    marker_ids: {red: 23, green: 24, blue: 25, yellow: 26}   # colour -> marker of its compartment
+    # compartment centre in the frame of its marker (aruco_ros): 0.0875 m toward the rear of the
+    # container, 0.027 m below the marker
+    compartment_offset: [0.0, -0.0875, -0.027]
+    gripper:
+      open: 0.78                   # almost fully open (range up to 0.8): grasp and release
+      grasp: -0.08                 # closes on the 3 cm sample (gripper_node attaches on contact)
+      home: 0.7
+      motion_time: 1.0             # [s] simulated, after each command, then the arm at rest
+    # arm at rest after a gripper command: every arm joint slower than velocity [rad/s] for
+    # window [s] of simulated time; MoveIt plans from the settled pose
+    rest: {velocity: 0.01, window: 0.3}
+    timeouts:                      # [s]
+      service: 5.0                 # answer of BaseStopped and SetSampleStatus
+      perception: 20.0             # eye-in-hand detection of the sample, ArUco marker
+      gripper: 10.0                # attach / detach (gripper_node), arm at rest
+      motion: 90.0                 # any arm motion
+    base_stopped_service: /fra2mo_mission/base_stopped
+    set_status_service: /sample_registry/set_status
+
+# Behavior Tree of Fra2mo (rover_mission/fra2mo_mission_node.py, behavior_trees/mission.xml)
+fra2mo_mission:
+  ros__parameters:
+    base_frame: fra2mo_base_footprint
+    odom_frame: odom
+    arm_base_frame: armando_base_link
+    odom_topic: /fra2mo/odom
+    linear_speed_threshold: 0.01   # [m/s] Fra2mo stands still below both thresholds
+    angular_speed_threshold: 0.02  # [rad/s]
+    samples_topic: /sample_registry/samples
+    set_status_service: /sample_registry/set_status
+    arm_at_home_service: /armando_pick_place/arm_at_home
+    pick_place_action: /armando_pick_place/pick_place_sample
+    localization: slam             # slam: explore_lite; amcl: patrol (set by mission.launch.py)
+    exploration:
+      # [s] after /explore/resume false: explore_lite cancels all the goals of navigate_to_pose
+      # (also those of the mission), then the mission waits for no active goal
+      pause_settle: 2.0
+    # Exploration with localization amcl: FollowWaypoints of Nav2 through these waypoints of the
+    # saved map, x, y, yaw triplets in map [m, rad] (each facing the next one), once. For
+    # maps/mars_full.yaml of rover_localization (map = world, spawn at the origin): free cells,
+    # mostly >= 0.8 m from the rocks, every sample within 2.3 m of the route; the leg to
+    # (-2.4, 5.3) faces the opening of the ring
+    patrol:
+      waypoints: [0.5, 1.2, 0.0,     4.9, 1.2, -1.57,   4.9, -1.6, -1.88,  4.0, -4.4, 3.14,
+                  1.8, -4.4, 2.30,   -0.7, -1.6, -2.51, -4.5, -4.4, 3.14,  -7.2, -4.4, 0.80,
+                  -4.5, -1.6, 2.34,  -7.2, 1.2, 1.57,   -7.2, 4.0, 1.17,   -5.8, 7.3, 0.0,
+                  -2.0, 7.3, -0.92,  -0.7, 5.6, -2.97,  -2.4, 5.3, -1.27,  -2.0, 4.0, 0.0,
+                  1.8, 4.0, 0.98,    4.0, 7.3, -1.30,   4.9, 4.0, -1.30]
+    approach:
+      # [m] sample - base of the rover at the approach goal: 0.66 m (pick position, see backup)
+      # + 0.09 m of pre-approach; the camera of Armando in HOME sees whole samples from 0.66 to
+      # about 1.04 m behind the base (rover_perception test 3): the estimate of Fra2mo is often
+      # farther than the sample, nearer goal = sample well inside the view of Armando
+      distance: 0.75
+      # candidates evenly around the sample (step 2 pi / max_attempts), checked with the
+      # published (padded) footprint of the global costmap of Nav2; none feasible: the sample
+      # is NOT_EXTRACTED. Chosen: the lowest footprint cost (farthest from obstacles); ties:
+      # the shortest path
+      max_attempts: 10
+      path_tolerance: 0.15         # [m] end of the path - goal (xy_goal_tolerance of Nav2)
+    spin:
+      # Spin of Nav2 toward the estimate of Fra2mo (registry) until the camera of Armando (HOME)
+      # sees the sample, then closed loop on its image: PID on the horizontal angle sample -
+      # optical axis, footprint checked on the local costmap; stop when the sample is centred
+      camera_frame: armando_camera_optical_frame
+      centering_tolerance: 0.05    # [rad] horizontal angle sample - optical axis
+      max_angular_speed: 0.3       # [rad/s] closed loop (Spin of Nav2: 1.0)
+      pid: {p: 1.0, i: 0.0, d: 0.0}   # [rad/s per rad] angular speed from the image angle
+      simulate_ahead_time: 2.0     # [s] rotation checked ahead (simulate_ahead_time of Nav2)
+      estimate_age: 0.5            # [s] detections older than this are not used while turning
+      rotation_step: 0.1           # [rad] footprint checks along the rotation ahead
+    backup:
+      # [m] horizontal distance base of Armando - sample at the pick: about half the reach of
+      # Armando, sample 0.66 m behind the base of the rover, 9.5 cm behind the container
+      pick_distance: 0.18
+      # [m] accepted from pick_distance to pick_distance + pick_tolerance: farther -> BackUp of Nav2
+      # stopped within pick_distance + pick_tolerance; nearer (the sample at the lower border of
+      # the image of Armando) -> DriveOnHeading of Nav2 forward, stopped at pick_distance +
+      # pick_tolerance / 2
+      pick_tolerance: 0.03
+      speed: 0.03                  # [m/s] BackUp and DriveOnHeading of Nav2
+      detection_timeout: 20.0      # [s] eye-in-hand detection after the Spin and before the BackUp
+    stop_timeout: 10.0             # [s] Fra2mo standing still before the goal to Armando

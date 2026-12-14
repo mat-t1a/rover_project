@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rover_localization</name>
+  <version>0.1.0</version>
+  <description>
+    Localization of the rover: online SLAM (slam_toolbox), saved maps (nav2_map_server) and AMCL
+    on a saved map (nav2_amcl + nav2_lifecycle_manager, through nav2_bringup
+    localization_launch.py). It is the only publisher of the map -> odom TF and of the map topic.
+    No velocity command and no Nav2 navigation server here (see rover_navigation).
+    Target: ROS 2 Humble + Gazebo Harmonic.
+  </description>
+  <maintainer email="root@todo.todo">root</maintainer>
+  <license>TODO: License declaration</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- Launch infrastructure -->
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <!-- Mapping and localization -->
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>nav2_bringup</exec_depend>
+  <exec_depend>nav2_amcl</exec_depend>
+  <exec_depend>nav2_map_server</exec_depend>
+  <exec_depend>nav2_lifecycle_manager</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
+  <!-- Manual driving while mapping (README) -->
+  <exec_depend>teleop_twist_keyboard</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

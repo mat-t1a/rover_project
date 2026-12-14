@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<!--
+  Rover for the Gazebo Harmonic simulation = rover_description/urdf/robot.urdf.xacro plus the
+  ros2_control runtime, which is not part of the robot description: the gz_ros2_control system
+  plugin starts ONE controller manager (/controller_manager) for every <ros2_control> block of the
+  robot, configured by config/controllers of this package (rover_controllers.yaml + the Armando
+  arm file armando_effort_controllers.yaml).
+  Worlds with graspable samples use rover_gazebo_samples.urdf.xacro (this file + DetachableJoints).
+  Ground truth: Gazebo pose of the robot model on /model/rover/pose (gz.msgs.Pose_V, PosePublisher
+  system), used by the tests to check localization and perception.
+
+  xacro arguments (declared by robot.urdf.xacro)
+    use_lidar, use_fra2mo_camera, use_armando_camera   true | false
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rover">
+
+  <xacro:include filename="$(find rover_description)/urdf/robot.urdf.xacro"/>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find rover_bringup)/config/controllers/rover_controllers.yaml</parameters>
+      <parameters>$(find rover_bringup)/config/controllers/armando_effort_controllers.yaml</parameters>
+      <ros>
+        <xacro:fra2mo_controller_remappings prefix="fra2mo" controller="fra2mo_base_controller"/>
+      </ros>
+    </plugin>
+  </gazebo>
+
+  <!-- Ground truth pose of the robot model in the world (PosePublisher) -->
+  <gazebo>
+    <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
+      <publish_link_pose>false</publish_link_pose>
+      <publish_model_pose>true</publish_model_pose>
+      <use_pose_vector_msg>true</use_pose_vector_msg>
+      <update_frequency>50</update_frequency>
+    </plugin>
+  </gazebo>
+
+</robot>

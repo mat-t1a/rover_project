@@ -1,0 +1,64 @@
+<?xml version="1.0"?>
+<!--
+  ASSEMBLY: Fra2mo subsystem = Fra2mo base + LiDAR + RGB-D camera
+            (+ its ros2_control block and its Gazebo extensions).
+  Sensor mounting transforms are defined HERE, once.
+  LiDAR field of view: lidar_min_angle / lidar_max_angle [rad] and lidar_samples, set by
+  robot.urdf.xacro to leave a blind sector on the arm.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rover_description)/urdf/components/fra2mo/fra2mo.urdf.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/components/fra2mo/fra2mo.ros2_control.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/components/fra2mo/fra2mo.gazebo.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/sensors/fra2mo/fra2mo_lidar.urdf.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/sensors/fra2mo/fra2mo_lidar.gazebo.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/sensors/fra2mo/fra2mo_camera.urdf.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/sensors/fra2mo/fra2mo_camera.gazebo.xacro"/>
+
+  <xacro:macro name="fra2mo_system" params="
+      prefix:=fra2mo
+      use_lidar:=true
+      lidar_min_angle:=-3.14159
+      lidar_max_angle:=3.14159
+      lidar_samples:=640
+      use_camera:=true">
+
+    <!-- Base -->
+    <xacro:fra2mo prefix="${prefix}"/>
+
+    <!-- LiDAR on top of the chassis (original laser_joint) -->
+    <xacro:if value="${use_lidar}">
+      <xacro:fra2mo_lidar parent="${prefix}_lidar_mount_link" prefix="${prefix}_lidar">
+        <origin xyz="0.0 0.0 0.031" rpy="0 0 0"/>
+      </xacro:fra2mo_lidar>
+    </xacro:if>
+
+    <!-- Front RGB-D camera -->
+    <xacro:if value="${use_camera}">
+      <xacro:fra2mo_camera parent="${prefix}_camera_mount_link" prefix="${prefix}_camera">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+      </xacro:fra2mo_camera>
+    </xacro:if>
+
+    <!-- Control interfaces -->
+    <xacro:fra2mo_ros2_control prefix="${prefix}"/>
+
+    <!-- Gazebo extensions -->
+    <xacro:fra2mo_gazebo prefix="${prefix}"/>
+    <xacro:if value="${use_lidar}">
+      <xacro:fra2mo_lidar_gazebo prefix="${prefix}_lidar" topic="/${prefix}/scan"
+          min_angle="${lidar_min_angle}" max_angle="${lidar_max_angle}" samples="${lidar_samples}"/>
+    </xacro:if>
+    <xacro:if value="${use_camera}">
+      <!-- 424x240 at 10 Hz (a native D435 depth mode): lighter than the original 640x480 at 30 Hz,
+           which slowed the whole simulation down (Gazebo rendering, bridge, depth_image_proc, Nav2
+           voxel layers), and a bit finer than the previous 320x240. The depth image feeds the Nav2 voxel layers
+           (point cloud of depth_image_proc, rover_bringup), RViz and rover_perception. -->
+      <xacro:fra2mo_camera_gazebo prefix="${prefix}_camera" topic="/${prefix}/camera"
+          width="424" height="240" update_rate="10.0"/>
+    </xacro:if>
+
+  </xacro:macro>
+
+</robot>

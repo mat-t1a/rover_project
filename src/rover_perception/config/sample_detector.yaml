@@ -1,0 +1,38 @@
+# sample_detector_node of rover_perception: one node per camera (launch/samples.launch.py,
+# node <camera>_sample_detector), same logic, different camera geometry.
+
+# Both cameras: colours and HSV segmentation
+/**:
+  ros__parameters:
+    colors: [red, green, blue, yellow]
+    # OpenCV HSV ranges (H 0-180, S and V 0-255), 6 values per range:
+    # [h_min, s_min, v_min, h_max, s_max, v_max]. Red wraps around H = 0: two ranges.
+    # The Mars ground (S ~ 75) and the shadows (V low) stay below the S/V thresholds.
+    hsv:
+      red: [0, 150, 60, 8, 255, 255, 172, 150, 60, 180, 255, 255]
+      green: [45, 150, 40, 75, 255, 255]
+      blue: [105, 150, 40, 130, 255, 255]
+      yellow: [24, 150, 60, 34, 255, 255]
+    sample_size: 0.03              # [m] side of the cubic samples
+
+# Eye-in-hand camera of Armando (1024x768, no depth): ray of the blob centroid intersected with
+# the plane of the sample centres, z = sample_size / 2 of the ground frame of the rover
+/armando_sample_detector:
+  ros__parameters:
+    target_frame: fra2mo_base_footprint   # flat ground: z = 0
+    use_depth: false
+    morphology_kernel: 5
+    min_area: 100.0                # [px^2] (a sample 0.6 m away covered ~1000 px^2 at 640x480, 2.56 times as many now)
+    max_area: 60000.0              # [px^2]
+
+# D435 of Fra2mo (424x240 RGB-D): median depth of the blob. Samples in odom: the odometry TF is
+# available at the image stamp (map -> odom of SLAM lags the images); a consumer in map transforms
+# them with the latest map -> odom.
+/fra2mo_sample_detector:
+  ros__parameters:
+    target_frame: odom
+    use_depth: true
+    morphology_kernel: 3           # keeps a 3x3 px blob (a sample ~3 m away)
+    min_area: 2.0                  # [px^2]
+    max_area: 20000.0              # [px^2]
+    max_depth: 4.0                 # [m] valid depths of the blob

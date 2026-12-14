@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control interfaces of the Fra2mo base.
+  Wheels: velocity command, position/velocity state -> used by
+  diff_drive_controller (fra2mo_base_controller), which is the ONLY publisher
+  of /fra2mo/odom and of the TF odom -> fra2mo_base_footprint.
+  Replaces the ROS 1 <transmission> tags and the gz DiffDrive /
+  JointStatePublisher systems of the original model.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rover_description)/urdf/common/ros2_control_macros.xacro"/>
+
+  <xacro:macro name="fra2mo_ros2_control" params="prefix:=fra2mo">
+    <ros2_control name="${prefix}_system" type="system">
+      <xacro:rover_hardware/>
+      <xacro:velocity_joint_interface name="${prefix}_left_wheel_joint"/>
+      <xacro:velocity_joint_interface name="${prefix}_right_wheel_joint"/>
+    </ros2_control>
+  </xacro:macro>
+
+  <!--
+    Topic remappings of fra2mo_base_controller (diff_drive_controller, Humble):
+      ~/cmd_vel_unstamped (use_stamped_vel: false) -> /<prefix>/cmd_vel
+      ~/odom                                        -> /<prefix>/odom
+    Emitted inside <ros> of the gz_ros2_control plugin (rover_bringup/urdf/rover_gazebo.urdf.xacro).
+  -->
+  <xacro:macro name="fra2mo_controller_remappings" params="prefix:=fra2mo controller:=fra2mo_base_controller">
+    <remapping>/${controller}/cmd_vel_unstamped:=/${prefix}/cmd_vel</remapping>
+    <remapping>/${controller}/odom:=/${prefix}/odom</remapping>
+  </xacro:macro>
+
+</robot>

@@ -1,0 +1,272 @@
+<?xml version="1.0"?>
+<!--
+  COMPONENT: Armando 4-DoF manipulator with parallel gripper (physical description only).
+
+  Interface:
+    <xacro:armando parent="..." prefix="armando">
+      <origin .../>     mounting transform, decided by the assembly
+    </xacro:armando>
+
+  Exposed frames:
+    ${prefix}_base_link           root of the arm (original `base_turn`)
+    ${prefix}_servo_5_link        last servo, mounting point of the eye-in-hand camera
+    ${prefix}_gripper_base_link   gripper body (contact sensor / DetachableJoint parent)
+    ${prefix}_tcp_link            tool centre point (z = approach direction)
+
+  Actuated joints: ${prefix}_joint_1..4 (revolute), ${prefix}_gripper_joint (prismatic,
+  virtual actuator; the two fingers mimic it).
+  Kinematics, meshes, colours and masses are unchanged, as in the Robotics Lab class reference.
+  The inertia of the base was corrected. The original pedestal
+  (`base_link`, for the arm alone on a table) is not part of the rover.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rover_description)/urdf/common/inertia.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/common/materials.xacro"/>
+
+  <xacro:property name="armando_mesh_dir" value="file://$(find rover_description)/meshes/armando"/>
+  <!-- Revolute joint limits.
+       Effort: original value 300 Nm, now 5 Nm. With the effort interface the controller torque is
+       saturated at this value: the largest static gravity torque is 1.9 Nm (joint 2, arm
+       stretched horizontally, 2.0 Nm with a 30 g sample), so 5 Nm leaves margin for acceleration
+       while keeping the order of magnitude of a mid-range servo. -->
+  <xacro:property name="armando_joint_effort" value="5.0"/>
+  <xacro:property name="armando_joint_velocity" value="1.0"/>
+  <xacro:property name="armando_joint_lower" value="-3.14"/>
+  <xacro:property name="armando_joint_upper" value="3.14"/>
+  <!-- Joint dynamics (not in the original model): viscous friction of the servo gearbox
+       [Nm s/rad], part of the dynamic model (D qd) compensated by armando_controller.
+       No Coulomb friction: it is not in the KDL model of the feedback linearization. -->
+  <xacro:property name="armando_joint_damping" value="0.05"/>
+
+  <!-- Mesh link with identical visual and collision geometry -->
+  <xacro:macro name="armando_mesh_link" params="name mesh scale color mass *inertia">
+    <link name="${name}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${armando_mesh_dir}/${mesh}" scale="${scale} ${scale} ${scale}"/>
+        </geometry>
+        <xacro:rover_material color="${color}"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${armando_mesh_dir}/${mesh}" scale="${scale} ${scale} ${scale}"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass value="${mass}"/>
+        <xacro:insert_block name="inertia"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+
+  <!-- Inertia shared by the Dynamixel servos and brackets (unchanged values) -->
+  <xacro:macro name="armando_servo_inertia">
+    <xacro:diag_inertia ixx="6.90013881e-05" iyy="1.24554875e-04" izz="1.04295793e-04"/>
+  </xacro:macro>
+
+  <xacro:macro name="armando_fixed_joint" params="parent child xyz rpy">
+    <joint name="${child[:-len('_link')]}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="armando_revolute_joint" params="name parent child xyz rpy">
+    <joint name="${name}" type="revolute">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <axis xyz="0 0 1"/>
+      <limit effort="${armando_joint_effort}" velocity="${armando_joint_velocity}"
+             lower="${armando_joint_lower}" upper="${armando_joint_upper}"/>
+      <dynamics damping="${armando_joint_damping}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="armando" params="parent *origin prefix:=armando">
+
+    <!-- ===== Mounting ===== -->
+    <joint name="${prefix}_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${prefix}_base_link"/>
+      <xacro:insert_block name="origin"/>
+    </joint>
+
+    <!-- ===== Kinematic chain ===== -->
+    <!-- original `base_turn`: box inertia from mesh bounding box 60 x 78.3 x 7 mm -->
+    <xacro:armando_mesh_link name="${prefix}_base_link" mesh="base_turn.stl" scale="0.001" color="green" mass="0.1">
+      <xacro:box_inertia m="0.1" x="0.060" y="0.07825" z="0.007"/>
+    </xacro:armando_mesh_link>
+
+    <!-- joint 1 (original j0) -->
+    <xacro:armando_revolute_joint name="${prefix}_joint_1" parent="${prefix}_base_link" child="${prefix}_link_1"
+        xyz="0.0 0.0155 0.013" rpy="0 0 ${-M_PI_2}"/>
+    <xacro:armando_mesh_link name="${prefix}_link_1" mesh="base_turn_table_rot.stl" scale="0.001" color="blue" mass="0.1">
+      <xacro:diag_inertia ixx="0.001" iyy="0.001" izz="0.001"/>
+    </xacro:armando_mesh_link>
+
+    <xacro:armando_fixed_joint parent="${prefix}_link_1" child="${prefix}_servo_2_link" xyz="0 0 0.0385" rpy="0 ${M_PI_2} ${M_PI_2}"/>
+    <xacro:armando_mesh_link name="${prefix}_servo_2_link" mesh="dyn.stl" scale="0.01" color="yellow" mass="0.1">
+      <xacro:armando_servo_inertia/>
+    </xacro:armando_mesh_link>
+
+    <!-- joint 2 (original j1) -->
+    <xacro:armando_revolute_joint name="${prefix}_joint_2" parent="${prefix}_servo_2_link" child="${prefix}_link_2"
+        xyz="0 0 0.0" rpy="0 0 0"/>
+    <link name="${prefix}_link_2"/>
+
+    <xacro:armando_fixed_joint parent="${prefix}_link_2" child="${prefix}_bracket_2_link" xyz="-0.047 0.0 -0.003" rpy="0 ${M_PI_2} ${M_PI_2}"/>
+    <xacro:armando_mesh_link name="${prefix}_bracket_2_link" mesh="f4_n_f3.stl" scale="0.001" color="magenta" mass="0.1">
+      <xacro:armando_servo_inertia/>
+    </xacro:armando_mesh_link>
+
+    <xacro:armando_fixed_joint parent="${prefix}_bracket_2_link" child="${prefix}_servo_3_link" xyz="-0.004 0.0645 0" rpy="${-M_PI_2} ${M_PI} ${M_PI_2}"/>
+    <xacro:armando_mesh_link name="${prefix}_servo_3_link" mesh="dyn.stl" scale="0.01" color="cyan" mass="0.1">
+      <xacro:armando_servo_inertia/>
+    </xacro:armando_mesh_link>
+
+    <!-- joint 3 (original j2) -->
+    <xacro:armando_revolute_joint name="${prefix}_joint_3" parent="${prefix}_servo_3_link" child="${prefix}_link_3"
+        xyz="0 0 0.0" rpy="0 0 0"/>
+    <link name="${prefix}_link_3"/>
+
+    <xacro:armando_fixed_joint parent="${prefix}_link_3" child="${prefix}_bracket_3_link" xyz="-0.046 -0.0 -0.002" rpy="${M_PI_2} ${M_PI_2} ${M_PI}"/>
+    <xacro:armando_mesh_link name="${prefix}_bracket_3_link" mesh="f4_n_f3.stl" scale="0.001" color="orange" mass="0.1">
+      <xacro:diag_inertia ixx="0.001" iyy="0.001" izz="0.001"/>
+    </xacro:armando_mesh_link>
+
+    <xacro:armando_fixed_joint parent="${prefix}_bracket_3_link" child="${prefix}_servo_4_link" xyz="-0.004 0.065 -0.0" rpy="${-M_PI_2} ${M_PI} ${M_PI_2}"/>
+    <xacro:armando_mesh_link name="${prefix}_servo_4_link" mesh="dyn.stl" scale="0.01" color="gray" mass="0.1">
+      <xacro:armando_servo_inertia/>
+    </xacro:armando_mesh_link>
+
+    <!-- joint 4 (original j3) -->
+    <xacro:armando_revolute_joint name="${prefix}_joint_4" parent="${prefix}_servo_4_link" child="${prefix}_link_4"
+        xyz="0 0 0.0" rpy="0 0 0"/>
+    <link name="${prefix}_link_4"/>
+
+    <xacro:armando_fixed_joint parent="${prefix}_link_4" child="${prefix}_wrist_link" xyz="-0.017 -0.013 0.003" rpy="${M_PI_2} ${M_PI_2} ${-M_PI_2}"/>
+    <xacro:armando_mesh_link name="${prefix}_wrist_link" mesh="wrist.stl" scale="0.001" color="blue" mass="0.1">
+      <xacro:armando_servo_inertia/>
+    </xacro:armando_mesh_link>
+
+    <xacro:armando_fixed_joint parent="${prefix}_wrist_link" child="${prefix}_servo_5_link" xyz="0.0038 -0.013 0.0275" rpy="0 0 ${M_PI_2}"/>
+    <xacro:armando_mesh_link name="${prefix}_servo_5_link" mesh="dyn.stl" scale="0.01" color="cyan" mass="0.1">
+      <xacro:armando_servo_inertia/>
+    </xacro:armando_mesh_link>
+
+    <!--
+      original `dyn5_dyn5_r`: FIXED joint that still carried <axis>/<limit> (velocity 0.1),
+      i.e. a wrist-roll servo never actuated. Kept fixed.
+    -->
+    <xacro:armando_fixed_joint parent="${prefix}_servo_5_link" child="${prefix}_wrist_flange_link" xyz="0 0 0.0" rpy="0 0 0"/>
+    <link name="${prefix}_wrist_flange_link"/>
+
+    <!-- ===== Gripper ===== -->
+    <xacro:armando_fixed_joint parent="${prefix}_wrist_flange_link" child="${prefix}_gripper_base_link" xyz="0.015 0 0.019" rpy="0 0 ${M_PI_2}"/>
+    <link name="${prefix}_gripper_base_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${armando_mesh_dir}/the_crawer_base.stl" scale="0.001 0.001 0.001"/>
+        </geometry>
+        <xacro:rover_material color="orange"/>
+      </visual>
+      <!-- box enclosing the visual mesh (x +-0.052, y -0.024..0.034, z -0.002..0.003 m);
+           unnamed: <link>_collision in SDF, referenced by the Gazebo contact sensor -->
+      <collision>
+        <origin xyz="0 0.005 0.0005" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.105 0.058 0.005"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass value="0.1"/>
+        <xacro:armando_servo_inertia/>
+      </inertial>
+    </link>
+
+    <!-- virtual actuator: the fingers mimic this joint.
+         Velocity limits of the actuator and of the fingers above the velocity commanded by
+         gz_ros2_control for a position command, 100 * (position error) (gain 0.1 at 1000 Hz):
+         at the old limit (1.0) a gripper step saturated the joint, DART ignored the command
+         and the joint coasted to its position limit, where it stayed stuck. -->
+    <joint name="${prefix}_gripper_joint" type="prismatic">
+      <parent link="${prefix}_gripper_base_link"/>
+      <child link="${prefix}_gripper_actuator_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+      <limit effort="50" velocity="${armando_gripper_velocity}" lower="-0.6" upper="0.8"/>
+    </joint>
+    <link name="${prefix}_gripper_actuator_link">
+      <inertial>
+        <mass value="0.001"/>
+        <xacro:diag_inertia ixx="1e-6" iyy="1e-6" izz="1e-6"/>
+      </inertial>
+    </link>
+
+    <xacro:macro name="armando_finger" params="side xyz rpy axis lower upper multiplier color">
+      <joint name="${prefix}_gripper_${side}_finger_joint" type="prismatic">
+        <parent link="${prefix}_gripper_base_link"/>
+        <child link="${prefix}_gripper_${side}_finger_link"/>
+        <origin xyz="${xyz}" rpy="${rpy}"/>
+        <axis xyz="${axis}"/>
+        <limit effort="50" velocity="${armando_gripper_velocity * armando_gripper_mimic_multiplier}" lower="${lower}"
+            upper="${upper}"/>
+        <mimic joint="${prefix}_gripper_joint" multiplier="${multiplier}" offset="0.0"/>
+      </joint>
+      <link name="${prefix}_gripper_${side}_finger_link">
+        <visual>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry>
+            <mesh filename="${armando_mesh_dir}/the_crawer.stl" scale="0.001 0.001 0.001"/>
+          </geometry>
+          <xacro:rover_material color="${color}"/>
+        </visual>
+        <!-- box enclosing the visual mesh of the finger
+             (x -0.0147..0.0482, y +-0.0156, z -0.0142..0.0267 m in the finger frame);
+             unnamed: <link>_collision in SDF, referenced by the Gazebo contact sensor -->
+        <collision>
+          <origin xyz="0.0168 0 0.0063" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.063 0.031 0.041"/>
+          </geometry>
+        </collision>
+        <inertial>
+          <mass value="0.1"/>
+          <xacro:armando_servo_inertia/>
+        </inertial>
+      </link>
+    </xacro:macro>
+
+    <xacro:armando_finger side="left" xyz="-0.03 0.015 0.01" rpy="0 ${-M_PI_2} 0" axis="0 0 1"
+        lower="-0.012" upper="0.015" multiplier="${armando_gripper_mimic_multiplier}" color="gray"/>
+    <xacro:armando_finger side="right" xyz="0.03 0.015 0.01" rpy="${M_PI} ${-M_PI_2} 0" axis="0 0 -1"
+        lower="-0.015" upper="0.012" multiplier="${-armando_gripper_mimic_multiplier}" color="gray"/>
+
+    <!--
+      Tool centre point: centre of the grasp between the fingers, from the finger meshes.
+      In the gripper base frame the fingers extend along +z (continuation of the arm)
+      up to the tips at z = 0.058 m, the finger pads face each other along x and the fingers
+      span y = 0..0.03 m. TCP = centre of a 3 cm sample held at the tips (z = 0.058 - 0.015),
+      z axis = approach direction (+z of the gripper base), x axis = closing direction.
+    -->
+    <link name="${prefix}_tcp_link"/>
+    <joint name="${prefix}_tcp_joint" type="fixed">
+      <parent link="${prefix}_gripper_base_link"/>
+      <child link="${prefix}_tcp_link"/>
+      <origin xyz="0 0.015 0.043" rpy="0 0 0"/>
+    </joint>
+
+  </xacro:macro>
+
+  <!-- finger travel per unit of armando_gripper_joint (unchanged) -->
+  <xacro:property name="armando_gripper_mimic_multiplier" value="0.01875"/>
+  <!-- velocity limit of armando_gripper_joint, above 100 * (largest step) -->
+  <xacro:property name="armando_gripper_velocity" value="150.0"/>
+
+</robot>

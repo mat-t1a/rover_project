@@ -1,0 +1,344 @@
+# ==========================================================
+# Nav2 configuration of the rover (ROS 2 Humble)
+# Servers started by nav2_bringup/launch/navigation_launch.py (controller_server, smoother_server,
+# planner_server, behavior_server, bt_navigator, waypoint_follower, velocity_smoother) and by
+# rover_navigation/launch/navigation.launch.py (collision_monitor).
+# No map_server / amcl / slam_toolbox here: the map and the map -> odom TF come from
+# rover_localization (slam.launch.py OR amcl.launch.py), both on /map.
+#
+# Base file: nav2_params.yaml, as in the Robotics Lab class reference: same
+# servers, plugins and values. Sections the reference leaves out (smoother, behaviors,
+# waypoint_follower, velocity_smoother, collision_monitor) take the
+# nav2_bringup/params/nav2_params.yaml (Humble) values.
+# ROVER ADAPTATIONS are marked "ROVER"; they come from rover_description / rover_bringup:
+#   robot frame        fra2mo_base_footprint (fra2mo_base_controller base_frame_id)
+#   odometry           /fra2mo/odom (fra2mo_base_controller)
+#   LiDAR              /fra2mo/scan, frame fra2mo_lidar_link, 0.1-12 m, plane z = 0.215 m,
+#                      352.5 deg (7.5 deg blind sector on the rear: arm in HOME)
+#   command            /fra2mo/cmd_vel (geometry_msgs/Twist, fra2mo_base_controller)
+#   acceleration       1.0 m/s^2 and 1.0 rad/s^2 (fra2mo_base_controller limits)
+#   footprint          Fra2mo chassis (round, radius 0.11 m; camera at x = +0.114 m, wheels at
+#                      |y| <= 0.072 m) + rigid tow hitch + container (x down to -0.54 m with the
+#                      caster wheel, |y| <= 0.09 m); Armando in HOME (travel pose, SRDF "home":
+#                      arm behind the container, frames of the arm in x [-0.568, -0.438] m,
+#                      |y| <= 0.046 m, z >= 0.14 m) ends at the rear edge of the polygon plus
+#                      footprint_padding (x = -0.59 m). Polygon: front corners cut along the round chassis
+#                      (a plain rectangle sticks out 5 cm at the front corners.
+#                      Rigid hitch: the polygon is fixed in fra2mo_base_footprint.
+# ==========================================================
+
+bt_navigator:
+  ros__parameters:
+    use_sim_time: True
+    global_frame: map
+    robot_base_frame: fra2mo_base_footprint   # ROVER (reference: base_link)
+    odom_topic: /fra2mo/odom                  # ROVER (reference: /odom)
+    bt_loop_duration: 10
+    default_server_timeout: 20
+    # Default behavior tree of Humble = the one named by the reference
+    # (default_bt_xml_filename, a pre-Humble parameter):
+    # nav2_bt_navigator/behavior_trees/navigate_to_pose_w_replanning_and_recovery.xml
+
+controller_server:
+  ros__parameters:
+    use_sim_time: True
+    odom_topic: /fra2mo/odom                  # ROVER (default: odom)
+    controller_frequency: 20.0
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.3
+    progress_checker_plugin: "progress_checker"
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.5
+      movement_time_allowance: 10.0
+    general_goal_checker:
+      plugin: "nav2_controller::SimpleGoalChecker"
+      # ROVER (was 0.15): the approach goal of a sample must be reached within a few cm:
+      # with 0.15 the rover stopped 0.10 m nearer to a sample and, with the estimate error of
+      # Fra2mo, the sample ended below the view of the camera of Armando
+      xy_goal_tolerance: 0.05
+      yaw_goal_tolerance: 0.15
+      stateful: True
+
+    # Local controller plugin (DWB)
+    FollowPath:
+      plugin: "dwb_core::DWBLocalPlanner"
+      debug_trajectory_details: True
+      min_vel_x: 0.0  # no reverse driving: the rover drives backwards only with BackUp
+      min_vel_y: 0.0  # 0 for a differential drive
+      max_vel_x: 0.4
+      max_vel_y: 0.0  # 0 for a differential drive
+      max_vel_theta: 1.0
+      min_speed_xy: 0.0
+      max_speed_xy: 0.4
+      min_speed_theta: 0.0
+      acc_lim_x: 1.0          # ROVER: fra2mo_base_controller linear.x.max_acceleration (reference: 2.5)
+      acc_lim_y: 0.0
+      acc_lim_theta: 1.0      # ROVER: angular.z.max_acceleration (reference: 3.2)
+      decel_lim_x: -1.0       # ROVER (reference: -2.5)
+      decel_lim_y: 0.0
+      decel_lim_theta: -1.0   # ROVER (reference: -3.2)
+      vx_samples: 20
+      vy_samples: 5
+      vtheta_samples: 20
+      sim_time: 1.5
+      transform_tolerance: 0.2
+      xy_goal_tolerance: 0.05   # ROVER: as general_goal_checker
+      yaw_goal_tolerance: 0.15
+      stateful: True
+      short_circuit_trajectory_evaluation: True
+      critics: ["RotateToGoal", "Oscillation", "ObstacleFootprint", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
+      # ROVER: ObstacleFootprint instead of BaseObstacle: trajectories (in-place rotations included)
+      # rejected when an edge of the footprint touches a lethal or unknown cell, not only the
+      # centre: the container and the arm do not sweep into the rocks
+      ObstacleFootprint.scale: 0.1   # ROVER (reference: 0.02): keeps trajectories farther from obstacles
+      PathAlign.scale: 32.0
+      GoalAlign.scale: 24.0
+      PathDist.scale: 32.0
+      GoalDist.scale: 24.0
+      RotateToGoal.scale: 32.0
+
+planner_server:
+  ros__parameters:
+    use_sim_time: True
+    expected_planner_frequency: 20.0
+    planner_plugins: ["GridBased"]
+    # Global planner plugin (Dijkstra)
+    GridBased:
+      plugin: "nav2_navfn_planner/NavfnPlanner"
+      tolerance: 0.5
+      use_astar: false
+      allow_unknown: true   # plans through unknown space (frontier exploration)
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      global_frame: odom
+      robot_base_frame: fra2mo_base_footprint   # ROVER (reference: base_link)
+      use_sim_time: True
+      rolling_window: true
+      width: 3
+      height: 3
+      resolution: 0.05
+      # ROVER: polygon footprint of Fra2mo + container (reference: robot_radius 0.15)
+      footprint: "[[0.12, 0.05], [0.085, 0.09], [0.04, 0.115], [-0.55, 0.115], [-0.55, -0.115], [0.04, -0.115], [0.085, -0.09], [0.12, -0.05]]"
+      footprint_padding: 0.04   # ROVER (default 0.01): margin for the 5 cm cells and the scan latency
+      plugins: ["voxel_layer", "inflation_layer"]
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        # ROVER (reference: 3.0): the cost decays twice as fast away from the obstacles, so DWB
+        # does not crawl near the rocks; no contact anyway (ObstacleFootprint rejects lethal cells)
+        cost_scaling_factor: 6.0
+        inflation_radius: 0.5
+      voxel_layer:
+        plugin: "nav2_costmap_2d::VoxelLayer"
+        enabled: True
+        publish_voxel_map: True
+        origin_z: 0.0
+        z_resolution: 0.05
+        z_voxels: 16
+        max_obstacle_height: 2.0
+        mark_threshold: 0
+        observation_sources: scan d435   # ROVER: + D435 point cloud (obstacles below the LiDAR plane)
+        scan:
+          topic: /fra2mo/scan                   # ROVER (reference: /scan)
+          max_obstacle_height: 2.0
+          clearing: True
+          marking: True
+          data_type: "LaserScan"
+        # ROVER: /fra2mo/camera/points (depth_image_proc point_cloud_xyz_node, rover_bringup),
+        # optical frame of the front D435. Heights are in the odom frame (flat ground at z = 0):
+        # points below min_obstacle_height are the ground; 0.015 m keeps the 3 cm samples of
+        # mars_full (z 0.001-0.031 m) as obstacles.
+        d435:
+          topic: /fra2mo/camera/points
+          data_type: "PointCloud2"
+          min_obstacle_height: 0.015
+          max_obstacle_height: 2.0
+          obstacle_max_range: 2.5
+          raytrace_max_range: 3.0
+          clearing: True
+          marking: True
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 1.0
+      publish_frequency: 1.0
+      global_frame: map
+      robot_base_frame: fra2mo_base_footprint   # ROVER (reference: base_link)
+      use_sim_time: True
+      # ROVER: same footprint as the local costmap (reference: robot_radius 0.15)
+      footprint: "[[0.12, 0.05], [0.085, 0.09], [0.04, 0.115], [-0.55, 0.115], [-0.55, -0.115], [0.04, -0.115], [0.085, -0.09], [0.12, -0.05]]"
+      footprint_padding: 0.04   # ROVER (default 0.01): margin for the 5 cm cells and the scan latency
+      resolution: 0.05
+      track_unknown_space: true
+      # ROVER (reference: ObstacleLayer with the scan only): voxel layer with LiDAR + D435 as in the
+      # local costmap, so that the planner routes around the samples on the ground. A 2D
+      # ObstacleLayer would not keep them: the LiDAR rays pass 0.215 m above a sample and their
+      # 2D raytrace would clear its cell; the voxel layer clears only the voxels a ray crosses.
+      plugins: ["static_layer", "voxel_layer", "inflation_layer"]
+      voxel_layer:
+        plugin: "nav2_costmap_2d::VoxelLayer"
+        enabled: True
+        origin_z: 0.0
+        z_resolution: 0.05
+        z_voxels: 16
+        max_obstacle_height: 2.0
+        mark_threshold: 0
+        observation_sources: scan d435
+        scan:
+          topic: /fra2mo/scan                   # ROVER (reference: /scan)
+          max_obstacle_height: 2.0
+          clearing: True
+          marking: True
+          data_type: "LaserScan"
+        d435:                                   # same source as the local costmap
+          topic: /fra2mo/camera/points
+          data_type: "PointCloud2"
+          min_obstacle_height: 0.015
+          max_obstacle_height: 2.0
+          obstacle_max_range: 2.5
+          raytrace_max_range: 3.0
+          clearing: True
+          marking: True
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: True     # /map of slam_toolbox or map_server
+        subscribe_to_updates: True
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        # ROVER (reference: 3.0): as the local costmap, NavFn paths not pushed far from the rocks
+        cost_scaling_factor: 6.0
+        inflation_radius: 0.55
+      # nav2_bringup (Humble) value, not in the reference: full costmap at every publish
+      # (with the code default false only the first, transient-local message is complete: a
+      # subscriber that starts later, e.g. a tool or RViz, gets only partial updates)
+      always_send_full_costmap: True
+
+# ---- Sections not in the reference: nav2_bringup (Humble) values + ROVER frames/limits ----
+
+smoother_server:
+  ros__parameters:
+    use_sim_time: True
+    smoother_plugins: ["simple_smoother"]
+    simple_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 1.0e-10
+      max_its: 1000
+      do_refinement: True
+
+behavior_server:
+  ros__parameters:
+    use_sim_time: True
+    costmap_topic: local_costmap/costmap_raw
+    footprint_topic: local_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]
+    spin:
+      plugin: "nav2_behaviors/Spin"
+    backup:
+      plugin: "nav2_behaviors/BackUp"
+    drive_on_heading:
+      plugin: "nav2_behaviors/DriveOnHeading"
+    wait:
+      plugin: "nav2_behaviors/Wait"
+    assisted_teleop:
+      plugin: "nav2_behaviors/AssistedTeleop"
+    global_frame: odom
+    robot_base_frame: fra2mo_base_footprint   # ROVER (default: base_link)
+    transform_tolerance: 0.1
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 1.0
+    min_rotational_vel: 0.4
+    rotational_acc_lim: 1.0                   # ROVER: angular.z.max_acceleration (default: 3.2)
+
+waypoint_follower:
+  ros__parameters:
+    use_sim_time: True
+    loop_rate: 20
+    stop_on_failure: false
+    waypoint_task_executor_plugin: "wait_at_waypoint"
+    wait_at_waypoint:
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
+      enabled: True
+      waypoint_pause_duration: 200
+
+# controller_server -> cmd_vel_nav -> velocity_smoother -> cmd_vel (remappings of
+# navigation_launch.py) -> collision_monitor -> /fra2mo/cmd_vel
+velocity_smoother:
+  ros__parameters:
+    use_sim_time: True
+    smoothing_frequency: 20.0
+    scale_velocities: False
+    feedback: "OPEN_LOOP"
+    max_velocity: [0.4, 0.0, 1.0]       # ROVER: = DWB max_vel_x / max_vel_theta
+    min_velocity: [-0.4, 0.0, -1.0]     # ROVER: backup behavior drives backwards
+    max_accel: [1.0, 0.0, 1.0]          # ROVER: fra2mo_base_controller acceleration limits
+    max_decel: [-1.0, 0.0, -1.0]        # ROVER
+    odom_topic: /fra2mo/odom            # ROVER (used only with feedback CLOSED_LOOP)
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0
+
+# Last stage of the velocity chain: the only Nav2 node that publishes on the rover base command
+# topic. Values = nav2_collision_monitor/params/collision_monitor_params.yaml (Humble), with
+# "slowdown" polygons only: obstacle points (LiDAR + D435 cloud) inside a zone around the rover
+# scale the command (linear and angular) by slowdown_ratio, so the rover slows down near obstacles
+# but never stops and can still pass very close to them (obstacle avoidance is DWB's job, on the
+# costmaps). No "stop" polygon and no "approach" model: both can set the command to zero.
+# Zones in fra2mo_base_footprint (x forward), around the footprint (x -0.55..0.12, |y| <= 0.115):
+#   PolygonSlowNear  ~0.1 m around it                         -> 0.5 x command (0.20 m/s max)
+#   PolygonSlowFar   0.38 m ahead, 0.2 m behind, 0.28 m aside -> 0.8 x command (0.32 m/s max)
+# (were 0.3 and 0.6: approaches near the rocks too slow; contact excluded by ObstacleFootprint)
+# The most restrictive zone with points applies.
+collision_monitor:
+  ros__parameters:
+    use_sim_time: True
+    base_frame_id: "fra2mo_base_footprint"   # ROVER (default: base_footprint)
+    odom_frame_id: "odom"
+    cmd_vel_in_topic: "/cmd_vel"             # output of velocity_smoother (navigation_launch.py)
+    cmd_vel_out_topic: "/fra2mo/cmd_vel"     # ROVER: fra2mo_base_controller command
+    transform_tolerance: 0.5
+    source_timeout: 5.0
+    base_shift_correction: True
+    stop_pub_timeout: 2.0
+    polygons: ["PolygonSlowNear", "PolygonSlowFar"]
+    PolygonSlowNear:
+      type: "polygon"
+      points: [0.22, 0.22, 0.22, -0.22, -0.65, -0.22, -0.65, 0.22]
+      action_type: "slowdown"
+      max_points: 3
+      slowdown_ratio: 0.5
+      visualize: True
+      polygon_pub_topic: "polygon_slowdown_near"
+      enabled: True
+    PolygonSlowFar:
+      type: "polygon"
+      points: [0.50, 0.40, 0.50, -0.40, -0.75, -0.40, -0.75, 0.40]
+      action_type: "slowdown"
+      max_points: 3
+      slowdown_ratio: 0.8
+      visualize: True
+      polygon_pub_topic: "polygon_slowdown_far"
+      enabled: True
+    observation_sources: ["scan", "pointcloud"]
+    scan:
+      type: "scan"
+      topic: "/fra2mo/scan"                  # ROVER (default: /scan)
+      enabled: True
+    # ROVER: D435 cloud (rover_bringup), slows down also near the samples on the ground, which
+    # the LiDAR plane (z = 0.215 m) does not see. Heights in fra2mo_base_footprint (ground z = 0):
+    # same 0.015 m ground threshold as the costmap voxel layers.
+    pointcloud:
+      type: "pointcloud"
+      topic: "/fra2mo/camera/points"
+      min_height: 0.015
+      max_height: 2.0
+      enabled: True

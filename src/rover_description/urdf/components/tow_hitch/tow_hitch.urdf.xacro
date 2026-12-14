@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<!--
+  COMPONENT: rigid tow hitch (drawbar) between the mobile base and a towed module.
+
+  The hitch is RIGID (fixed joints): the towed module cannot rotate with respect to the base.
+  The bar starts at the attachment point given by <origin> and extends along -x of that frame
+  (backwards) for `length`.
+
+  Interface:
+    <xacro:tow_hitch parent="fra2mo_base_link" prefix="tow_hitch" length=".." width=".." height="..">
+      <origin .../>     attachment point on the parent (rear of the base), decided by the assembly
+    </xacro:tow_hitch>
+
+  Exposed frames:
+    ${prefix}_link       bar, origin at the attachment point on the parent
+    ${prefix}_end_link   free end of the bar (x = -length): mounting point of the towed module
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rover_description)/urdf/common/inertia.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/common/materials.xacro"/>
+
+  <xacro:macro name="tow_hitch" params="parent *origin prefix:=tow_hitch length:=0.02 width:=0.01 height:=0.01 mass:=0.1">
+
+    <joint name="${prefix}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${prefix}_link"/>
+      <xacro:insert_block name="origin"/>
+    </joint>
+
+    <link name="${prefix}_link">
+      <visual>
+        <origin xyz="${-length / 2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${length} ${width} ${height}"/></geometry>
+        <xacro:rover_material color="black"/>
+      </visual>
+      <collision>
+        <origin xyz="${-length / 2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${length} ${width} ${height}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="${-length / 2} 0 0" rpy="0 0 0"/>
+        <mass value="${mass}"/>
+        <xacro:box_inertia m="${mass}" x="${length}" y="${width}" z="${height}"/>
+      </inertial>
+    </link>
+
+    <joint name="${prefix}_end_joint" type="fixed">
+      <parent link="${prefix}_link"/>
+      <child link="${prefix}_end_link"/>
+      <origin xyz="${-length} 0 0" rpy="0 0 0"/>
+    </joint>
+    <link name="${prefix}_end_link"/>
+
+  </xacro:macro>
+
+</robot>

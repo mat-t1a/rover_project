@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!--
+  rover_gazebo.urdf.xacro + one DetachableJoint on the Armando gripper per graspable sample of
+  the world (xacro argument `samples`, comma separated; default: all the models of
+  config/graspable_samples.yaml), used by sim.launch.py: gz-sim prints "Child Model ... could not be found" at every step
+  for a missing model.
+    /armando/gripper/<model>/attach   gz.msgs.Empty
+    /armando/gripper/<model>/detach   gz.msgs.Empty
+    /armando/gripper/<model>/state    gz.msgs.StringMsg  "attached" | "detached"
+  NOTE: gz-sim 8 creates each joint ATTACHED (current relative pose) as soon as the child model is
+  found: sim.launch.py detaches the samples right after the spawn.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rover">
+
+  <xacro:include filename="$(find rover_bringup)/urdf/rover_gazebo.urdf.xacro"/>
+
+  <!-- One DetachableJoint per model (recursion over the list) -->
+  <xacro:macro name="armando_detachable_joints" params="prefix models child_link">
+    <xacro:if value="${len(models) > 0}">
+      <gazebo>
+        <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+          <parent_link>${prefix}_gripper_base_link</parent_link>
+          <child_model>${models[0]}</child_model>
+          <child_link>${child_link}</child_link>
+          <attach_topic>/${prefix}/gripper/${models[0]}/attach</attach_topic>
+          <detach_topic>/${prefix}/gripper/${models[0]}/detach</detach_topic>
+          <output_topic>/${prefix}/gripper/${models[0]}/state</output_topic>
+        </plugin>
+      </gazebo>
+      <xacro:armando_detachable_joints prefix="${prefix}" models="${models[1:]}" child_link="${child_link}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <xacro:property name="graspable_samples"
+      value="${xacro.load_yaml('$(find rover_bringup)/config/graspable_samples.yaml')}"/>
+  <xacro:arg name="samples" default="${','.join(graspable_samples['models'])}"/>
+  <xacro:property name="samples" value="$(arg samples)"/>
+  <xacro:armando_detachable_joints prefix="armando"
+      models="${samples.split(',')}" child_link="${graspable_samples['child_link']}"/>
+
+</robot>

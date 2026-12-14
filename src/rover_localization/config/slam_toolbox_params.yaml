@@ -1,0 +1,86 @@
+# slam_toolbox (sync_slam_toolbox_node, as in the Robotics Lab class reference) parameters of the
+# rover. Base file: slam_toolbox/config/mapper_params_online_sync.yaml (the values the node of the
+# Robotics Lab class reference uses when started without a parameters file).
+# Scan processing thresholds: minimum_time_interval and the other values marked REF = as in the
+# Robotics Lab class reference; minimum_travel_distance / minimum_travel_heading = 0.25 m / 0.15 rad (user choice, the official file 0.5 / 0.5).
+# slam_toolbox processes a new scan only after a TRANSLATION of the base (its pre-filter ignores the
+# heading): in-place rotations are not mapped. With a single scan and min_pass_through 2 only a
+# small known disc (~2.5 m) exists, whose rim is one ring-shaped frontier centred on the rover,
+# which explore_lite cannot use: rover_exploration drives the rover 0.3 m straight before
+# starting explore_lite (verified in Gazebo, see README).
+# The other ROVER ADAPTATIONS are marked; they come from rover_description / rover_bringup:
+#   odom -> fra2mo_base_footprint   TF of fra2mo_base_controller (rover_controllers.yaml)
+#   /fra2mo/scan                    LiDAR of Fra2mo (rover_bridge.yaml), frame fra2mo_lidar_link,
+#                                   range 0.1-12 m, 352.5 deg (7.5 deg blind sector on the arm)
+# slam_toolbox is the ONLY publisher of map -> odom and of /map while mapping (do not run AMCL or
+# map_server together with it).
+slam_toolbox:
+  ros__parameters:
+
+    # Plugin params
+    solver_plugin: solver_plugins::CeresSolver
+    ceres_linear_solver: SPARSE_NORMAL_CHOLESKY
+    ceres_preconditioner: SCHUR_JACOBI
+    ceres_trust_strategy: LEVENBERG_MARQUARDT
+    ceres_dogleg_type: TRADITIONAL_DOGLEG
+    ceres_loss_function: None
+
+    # ROS Parameters
+    odom_frame: odom
+    map_frame: map
+    base_frame: fra2mo_base_footprint    # ROVER (default: base_footprint)
+    scan_topic: /fra2mo/scan             # ROVER (default: /scan)
+    use_map_saver: true
+    mode: mapping  # localization
+
+    debug_logging: false
+    throttle_scans: 1
+    transform_publish_period: 0.02  # if 0 never publishes odometry
+    map_update_interval: 2.0             # REF (default: 5.0)
+    resolution: 0.05
+    min_laser_range: 0.1                 # ROVER: LiDAR range_min (default: 0.0)
+    max_laser_range: 12.0                # ROVER: LiDAR range_max (default: 20.0)
+    minimum_time_interval: 0.1           # REF (default: 0.5)
+    transform_timeout: 0.2
+    tf_buffer_duration: 30.
+    stack_size_to_use: 40000000  # program needs a larger stack size to serialize large maps
+    enable_interactive_mode: true
+
+    # General Parameters
+    use_scan_matching: true
+    use_scan_barycenter: true
+    minimum_travel_distance: 0.25        # ROVER (default: 0.5; REF: 0.01)
+    minimum_travel_heading: 0.15         # ROVER (default: 0.5; REF: 0.01): rotations corrected more often
+    scan_buffer_size: 10
+    scan_buffer_maximum_scan_distance: 7.0   # REF (default: 10.0)
+    link_match_minimum_response_fine: 0.1
+    link_scan_maximum_distance: 1.0      # REF (default: 1.5)
+    loop_search_maximum_distance: 3.0
+    do_loop_closing: true
+    loop_match_minimum_chain_size: 10
+    loop_match_maximum_variance_coarse: 3.0
+    loop_match_minimum_response_coarse: 0.35
+    loop_match_minimum_response_fine: 0.45
+
+    # Correlation Parameters - Correlation Parameters
+    correlation_search_space_dimension: 0.5
+    correlation_search_space_resolution: 0.01
+    correlation_search_space_smear_deviation: 0.1
+
+    # Correlation Parameters - Loop Closure Parameters
+    loop_search_space_dimension: 8.0
+    loop_search_space_resolution: 0.05
+    loop_search_space_smear_deviation: 0.03
+
+    # Scan Matcher Parameters
+    distance_variance_penalty: 0.5
+    angle_variance_penalty: 0.7          # ROVER (default: 1.0): heading of the scan match farther from odometry
+
+    fine_search_angle_offset: 0.00349
+    coarse_search_angle_offset: 0.436    # ROVER (default: 0.349 = 20 deg): +-25 deg, odometry heading error after turns up to ~0.25 rad
+    coarse_angle_resolution: 0.0349
+    minimum_angle_penalty: 0.7           # ROVER (default: 0.9)
+    minimum_distance_penalty: 0.5
+    use_response_expansion: true
+    min_pass_through: 2
+    occupancy_threshold: 0.1

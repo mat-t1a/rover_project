@@ -1,0 +1,67 @@
+# AMCL localization of the rover on a saved map: map_server + amcl, started by
+# nav2_bringup/launch/localization_launch.py (lifecycle_manager_localization), as in the
+# Robotics Lab class reference.
+# Values: as in the Robotics Lab class reference (amcl, map_server); the parameters the reference
+# leaves out are the nav2_bringup/params/nav2_params.yaml defaults of Humble.
+# ROVER ADAPTATIONS are marked; they come from rover_description / rover_bringup:
+#   odom -> fra2mo_base_footprint   TF of fra2mo_base_controller
+#   /fra2mo/scan                    LiDAR of Fra2mo, range 0.1-12 m
+# AMCL is the ONLY publisher of map -> odom and map_server the only publisher of /map in this
+# mode (do not run slam_toolbox together with them).
+map_server:
+  ros__parameters:
+    use_sim_time: True
+    # Overridden by the `map` argument of rover_localization/launch/amcl.launch.py
+    yaml_filename: ""
+
+amcl:
+  ros__parameters:
+    use_sim_time: True
+    alpha1: 0.2
+    alpha2: 0.2
+    alpha3: 0.2
+    alpha4: 0.2
+    alpha5: 0.2
+    base_frame_id: "fra2mo_base_footprint"   # ROVER (reference: base_link)
+    beam_skip_distance: 0.5
+    beam_skip_error_threshold: 0.9
+    beam_skip_threshold: 0.3
+    do_beamskip: false
+    global_frame_id: "map"
+    lambda_short: 0.1
+    laser_likelihood_max_dist: 2.0
+    laser_max_range: 12.0                    # ROVER: LiDAR range_max (Humble default: 100.0)
+    laser_min_range: -1.0
+    laser_model_type: "likelihood_field"
+    max_beams: 120                           # ROVER (reference: 60): 627 rays, finer likelihood
+    max_particles: 2000
+    min_particles: 500
+    odom_frame_id: "odom"
+    pf_err: 0.05
+    pf_z: 0.99
+    recovery_alpha_fast: 0.0
+    recovery_alpha_slow: 0.0
+    resample_interval: 1
+    robot_model_type: "nav2_amcl::DifferentialMotionModel"
+    save_pose_rate: 0.5
+    sigma_hit: 0.1                           # ROVER (reference: 0.2): map resolution 0.05 m, simulated LiDAR
+    tf_broadcast: true
+    transform_tolerance: 1.0
+    update_min_a: 0.1                        # ROVER (reference: 0.2): filter updates during the turns
+    update_min_d: 0.1                        # ROVER (reference: 0.25)
+    z_hit: 0.8                               # ROVER (reference: 0.5): few unmapped objects (rocks are
+                                             # in the saved map), trust the hits more
+    z_max: 0.05
+    z_rand: 0.2                              # ROVER (reference: 0.5)
+    z_short: 0.05
+    scan_topic: /fra2mo/scan                 # ROVER (reference: scan)
+    # Initial pose:
+    # the map frame of a map saved with slam.launch.py is the odom frame at the start of the
+    # mapping, i.e. the spawn pose of the rover; a new simulation spawns the rover there again.
+    # Elsewhere, set the pose with RViz "2D Pose Estimate" (topic /initialpose).
+    set_initial_pose: true
+    initial_pose:
+      x: 0.0
+      y: 0.0
+      z: 0.0
+      yaw: 0.0

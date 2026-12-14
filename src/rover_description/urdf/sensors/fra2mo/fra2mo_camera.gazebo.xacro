@@ -1,0 +1,64 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo Harmonic rgbd_camera of the Fra2mo D435. Defaults = original values
+  (640x480 R8G8B8, FOV 80 deg, 0.1-30 m, 30 Hz, no noise).
+
+  gz topics produced from `topic` (T):  T/image, T/depth_image, T/points, T/camera_info
+  (renamed on the ROS side by rover_bringup/config/bridges/rover_bridge.yaml).
+
+  The sensor is attached to ${prefix}_link (camera body, x forward). Originally it was on the
+  bottom-screw mount frame (d435_link), ~1-2 cm away from the optics.
+  Every message is stamped with ${prefix}_depth_optical_frame (REP-103 optical frame, z forward,
+  same origin as ${prefix}_link; the color_optical frame is 1.5 cm to the side).
+  The point cloud of the rgbd_camera (T/points) is NOT bridged to ROS: Gazebo fills it in the
+  link convention (x forward) but stamps it with the optical frame (verified in Gazebo: the centre
+  pixel is at (d, 0, 0)). 3D estimation uses the depth image and camera_info, which are consistent
+  with the optical frame.
+  The ROS point cloud /fra2mo/camera/points (Nav2 voxel layer, RViz) is computed from the depth
+  image and camera_info by depth_image_proc point_cloud_xyz_node (rover_bringup sim.launch.py), so
+  it is in the optical frame.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="fra2mo_camera_gazebo" params="
+      prefix:=fra2mo_camera
+      topic:=/fra2mo/camera
+      width:=640
+      height:=480
+      horizontal_fov:=1.3962634
+      near:=0.1
+      far:=30
+      update_rate:=30.0
+      noise_stddev:=0.0">
+
+    <gazebo reference="${prefix}_link">
+      <sensor type="rgbd_camera" name="${prefix}">
+        <always_on>true</always_on>
+        <update_rate>${update_rate}</update_rate>
+        <topic>${topic}</topic>
+        <gz_frame_id>${prefix}_depth_optical_frame</gz_frame_id>
+        <camera>
+          <horizontal_fov>${horizontal_fov}</horizontal_fov>
+          <image>
+            <format>R8G8B8</format>
+            <width>${width}</width>
+            <height>${height}</height>
+          </image>
+          <clip>
+            <near>${near}</near>
+            <far>${far}</far>
+          </clip>
+          <xacro:if value="${noise_stddev > 0}">
+            <noise>
+              <type>gaussian</type>
+              <mean>0.0</mean>
+              <stddev>${noise_stddev}</stddev>
+            </noise>
+          </xacro:if>
+        </camera>
+      </sensor>
+    </gazebo>
+
+  </xacro:macro>
+
+</robot>

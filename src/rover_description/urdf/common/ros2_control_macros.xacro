@@ -1,0 +1,74 @@
+<?xml version="1.0"?>
+<!--
+  Helpers for <ros2_control> blocks. Definitions only.
+  Hardware plugin: gz_ros2_control/GazeboSimSystem (Gazebo Harmonic). The gz_ros2_control system
+  plugin that loads these blocks, with the controller configuration, is added by rover_bringup.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="rover_hardware">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+  </xacro:macro>
+
+  <!-- Joint commanded in position, with position/velocity/effort states -->
+  <xacro:macro name="position_joint_interface" params="name initial_pos:=0.0">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position">
+        <param name="initial_value">${initial_pos}</param>
+      </state_interface>
+      <state_interface name="velocity">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="effort">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+  </xacro:macro>
+
+  <!-- Joint commanded in effort (torque/force), with position/velocity/effort states -->
+  <xacro:macro name="effort_joint_interface" params="name initial_pos:=0.0">
+    <joint name="${name}">
+      <command_interface name="effort"/>
+      <state_interface name="position">
+        <param name="initial_value">${initial_pos}</param>
+      </state_interface>
+      <state_interface name="velocity">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="effort">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+    </joint>
+  </xacro:macro>
+
+  <!-- Joint commanded in velocity (e.g. wheels) -->
+  <xacro:macro name="velocity_joint_interface" params="name">
+    <joint name="${name}">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Passive joint: state only, no command interface, no controller -->
+  <xacro:macro name="passive_joint_interface" params="name">
+    <joint name="${name}">
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Joint that mimics another joint of the same <ros2_control> block -->
+  <xacro:macro name="mimic_joint_interface" params="name mimic multiplier">
+    <joint name="${name}">
+      <param name="mimic">${mimic}</param>
+      <param name="multiplier">${multiplier}</param>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+</robot>

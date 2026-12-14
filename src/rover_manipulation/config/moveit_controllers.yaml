@@ -1,0 +1,19 @@
+# Execution of the planned trajectories: FollowJointTrajectory action of armando_controller
+# (feedback linearization in effort), /armando_controller/follow_joint_trajectory
+/**:
+  ros__parameters:
+    moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControllerManager
+
+    moveit_simple_controller_manager:
+      controller_names:
+        - armando_controller
+
+      armando_controller:
+        action_ns: follow_joint_trajectory
+        type: FollowJointTrajectory
+        default: true
+        joints:
+          - armando_joint_1
+          - armando_joint_2
+          - armando_joint_3
+          - armando_joint_4

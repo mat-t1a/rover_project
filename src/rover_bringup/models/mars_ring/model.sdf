@@ -1,0 +1,95 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!--
+    Open ring of rock, centred on the model origin: 20 boxes on a circle of radius 1.6 m (one per
+    15 deg sector, outer edges touching), 0.2 m thick (inner radius 1.5 m) and 0.5 m high (above the
+    LiDAR scan plane). The 4 sectors around +x are left out: opening about 1.5 m wide between the
+    inner corners. Inner radius: approach goal 0.75 m from a sample at the centre + 0.56 m
+    rotation radius of the footprint of Fra2mo, so the rover turns in place inside.
+  -->
+  <model name="mars_ring">
+    <static>true</static>
+    <link name="link">
+      <collision name="segment_02_collision"><pose>1.2694 0.9740 0.25 0 0 0.6545</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_02_visual"><pose>1.2694 0.9740 0.25 0 0 0.6545</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_03_collision"><pose>0.9740 1.2694 0.25 0 0 0.9163</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_03_visual"><pose>0.9740 1.2694 0.25 0 0 0.9163</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_04_collision"><pose>0.6123 1.4782 0.25 0 0 1.1781</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_04_visual"><pose>0.6123 1.4782 0.25 0 0 1.1781</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_05_collision"><pose>0.2088 1.5863 0.25 0 0 1.4399</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_05_visual"><pose>0.2088 1.5863 0.25 0 0 1.4399</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_06_collision"><pose>-0.2088 1.5863 0.25 0 0 1.7017</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_06_visual"><pose>-0.2088 1.5863 0.25 0 0 1.7017</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_07_collision"><pose>-0.6123 1.4782 0.25 0 0 1.9635</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_07_visual"><pose>-0.6123 1.4782 0.25 0 0 1.9635</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_08_collision"><pose>-0.9740 1.2694 0.25 0 0 2.2253</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_08_visual"><pose>-0.9740 1.2694 0.25 0 0 2.2253</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_09_collision"><pose>-1.2694 0.9740 0.25 0 0 2.4871</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_09_visual"><pose>-1.2694 0.9740 0.25 0 0 2.4871</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_10_collision"><pose>-1.4782 0.6123 0.25 0 0 2.7489</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_10_visual"><pose>-1.4782 0.6123 0.25 0 0 2.7489</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_11_collision"><pose>-1.5863 0.2088 0.25 0 0 3.0107</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_11_visual"><pose>-1.5863 0.2088 0.25 0 0 3.0107</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_12_collision"><pose>-1.5863 -0.2088 0.25 0 0 3.2725</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_12_visual"><pose>-1.5863 -0.2088 0.25 0 0 3.2725</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_13_collision"><pose>-1.4782 -0.6123 0.25 0 0 3.5343</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_13_visual"><pose>-1.4782 -0.6123 0.25 0 0 3.5343</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_14_collision"><pose>-1.2694 -0.9740 0.25 0 0 3.7961</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_14_visual"><pose>-1.2694 -0.9740 0.25 0 0 3.7961</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_15_collision"><pose>-0.9740 -1.2694 0.25 0 0 4.0579</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_15_visual"><pose>-0.9740 -1.2694 0.25 0 0 4.0579</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_16_collision"><pose>-0.6123 -1.4782 0.25 0 0 4.3197</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_16_visual"><pose>-0.6123 -1.4782 0.25 0 0 4.3197</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_17_collision"><pose>-0.2088 -1.5863 0.25 0 0 4.5815</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_17_visual"><pose>-0.2088 -1.5863 0.25 0 0 4.5815</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_18_collision"><pose>0.2088 -1.5863 0.25 0 0 4.8433</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_18_visual"><pose>0.2088 -1.5863 0.25 0 0 4.8433</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_19_collision"><pose>0.6123 -1.4782 0.25 0 0 5.1051</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_19_visual"><pose>0.6123 -1.4782 0.25 0 0 5.1051</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_20_collision"><pose>0.9740 -1.2694 0.25 0 0 5.3669</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_20_visual"><pose>0.9740 -1.2694 0.25 0 0 5.3669</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+      <collision name="segment_21_collision"><pose>1.2694 -0.9740 0.25 0 0 5.6287</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry></collision>
+      <visual name="segment_21_visual"><pose>1.2694 -0.9740 0.25 0 0 5.6287</pose><geometry><box><size>0.2 0.448 0.5</size></box></geometry>
+        <material><ambient>0.36 0.22 0.16 1</ambient><diffuse>0.42 0.27 0.19 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+      </visual>
+    </link>
+  </model>
+</sdf>

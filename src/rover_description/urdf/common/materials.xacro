@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+  Shared colour palette.
+  Materials are emitted INLINE per <visual> (not globally)
+  so multiple includes never duplicate material names (which urdfdom rejects).
+
+  Usage:  <xacro:rover_material color="gray"/>   ->  material "rover_gray"
+  Colours are the ones originally used by Armando, Fra2mo and the container.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:property name="rover_colors" value="${dict(
+      red='1 0 0 1',
+      green='0 1 0 1',
+      blue='0 0 1 1',
+      yellow='1 1 0 1',
+      magenta='1 0 1 1',
+      cyan='0 1 1 1',
+      gray='0.5 0.5 0.5 1',
+      orange='1 0.5 0 1',
+      black='0 0 0 1',
+      dark_red='0.8 0 0 1',
+      dark_blue='0 0 0.8 1',
+      white='1 1 1 1')}"/>
+
+  <xacro:macro name="rover_material" params="color">
+    <material name="rover_${color}">
+      <color rgba="${rover_colors[color]}"/>
+    </material>
+  </xacro:macro>
+
+</robot>

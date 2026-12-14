@@ -1,0 +1,146 @@
+<?xml version="1.0"?>
+<!--
+  COMPONENT: Fra2mo differential-drive mobile base (physical description only).
+
+  Exposed frames (interface of the component):
+    ${prefix}_base_footprint     root, on the ground plane; child of `odom` at runtime
+    ${prefix}_base_link          chassis
+    ${prefix}_lidar_mount_link   mounting point of the LiDAR on top of the chassis
+    ${prefix}_camera_mount_link  mounting point of the front RGB-D camera
+
+  No sensors, no ros2_control and no Gazebo tags here: see
+    sensors/fra2mo/*, fra2mo.ros2_control.xacro, fra2mo.gazebo.xacro
+  Geometry, masses and inertias are unchanged as in the Robotics Lab class reference,
+  except the collision of the drive
+  wheels: a sphere instead of the original cylinder (see the wheel macro).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rover_description)/urdf/common/inertia.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/common/materials.xacro"/>
+
+  <!-- ===== Parameters (single source of truth for the base geometry) ===== -->
+  <xacro:property name="fra2mo_mesh_dir" value="file://$(find rover_description)/meshes/fra2mo"/>
+  <xacro:property name="fra2mo_base_height" value="0.180"/>
+  <xacro:property name="fra2mo_base_radius" value="0.11"/>
+  <xacro:property name="fra2mo_base_mass" value="5"/>
+  <xacro:property name="fra2mo_base_z" value="0.059"/>          <!-- footprint -> base_link -->
+  <xacro:property name="fra2mo_wheel_mass" value="2.5"/>
+  <xacro:property name="fra2mo_wheel_radius" value="0.035"/>
+  <xacro:property name="fra2mo_wheel_width" value="0.02"/>
+  <xacro:property name="fra2mo_wheel_x" value="0.04025"/>
+  <xacro:property name="fra2mo_wheel_y" value="0.062"/>         <!-- joint origins at +/- y -->
+  <xacro:property name="fra2mo_wheel_z" value="-0.024"/>
+  <!--
+    Wheel separation used by the drive controller (rover_bringup/config/controllers/rover_controllers.yaml).
+    = 2 * fra2mo_wheel_y, distance between the wheel joint origins (the original value 0.13 gave
+    about 5 % yaw odometry error). Change BOTH this value and the YAML.
+  -->
+  <xacro:property name="fra2mo_wheel_separation" value="0.124"/>
+
+  <xacro:macro name="fra2mo" params="prefix:=fra2mo">
+
+    <!-- Odometry root frame -->
+    <link name="${prefix}_base_footprint"/>
+
+    <link name="${prefix}_base_link">
+      <inertial>
+        <origin xyz="0 0 0"/>
+        <mass value="${fra2mo_base_mass}"/>
+        <xacro:cylinder_inertia m="${fra2mo_base_mass}" r="${fra2mo_base_radius}" h="${fra2mo_base_height}"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${fra2mo_mesh_dir}/fra2mo_body.stl" scale="0.001 0.001 0.001"/>
+        </geometry>
+        <xacro:rover_material color="dark_blue"/>
+      </visual>
+      <!-- chassis -->
+      <collision>
+        <origin xyz="0 0.0 ${(fra2mo_base_height/2.0)-0.05}" rpy="0 0 0"/>
+        <geometry>
+          <cylinder length="${fra2mo_base_height}" radius="${fra2mo_base_radius}"/>
+        </geometry>
+      </collision>
+      <!-- rear ball caster -->
+      <collision>
+        <origin xyz="-0.0825 0.0 -0.04" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="0.019"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}_base_joint" type="fixed">
+      <parent link="${prefix}_base_footprint"/>
+      <child link="${prefix}_base_link"/>
+      <origin xyz="0.0 0.0 ${fra2mo_base_z}" rpy="0 0 0"/>
+    </joint>
+
+    <!-- ===== Wheels ===== -->
+    <xacro:macro name="fra2mo_wheel" params="side y yaw axis_y">
+      <link name="${prefix}_${side}_wheel_link">
+        <visual>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry>
+            <mesh filename="${fra2mo_mesh_dir}/fra2mo_wheel.stl" scale="0.001 0.001 0.001"/>
+          </geometry>
+          <xacro:rover_material color="black"/>
+        </visual>
+        <!--
+          Collision: sphere of the wheel radius instead of the original cylinder (the visual mesh
+          is unchanged). With the cylinder, the DART contact of Gazebo made the in-place
+          rotations depend on the absolute heading of the rover (180 deg period): each 90 deg turn
+          commanded at 0.4 rad/s ended 0.24 rad short or long of the odometry, while straight
+          runs matched it (verified in Gazebo). With the sphere the
+          contact is one point under the axle, as for a thin tyre: real rotation / odometry 1.000
+          (first turn 0.967, caster swivel). Same radius, same contact height: wheel_radius and
+          the odometry are unchanged. The sphere is wider than the wheel (|y| 0.027-0.097 m
+          instead of 0.052-0.072 m); it only touches the ground (self collisions are off) and
+          stays inside the Nav2 footprint.
+        -->
+        <collision>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry>
+            <sphere radius="${fra2mo_wheel_radius}"/>
+          </geometry>
+        </collision>
+        <inertial>
+          <origin xyz="0 0 0"/>
+          <mass value="${fra2mo_wheel_mass}"/>
+          <xacro:diag_inertia ixx="0.001" iyy="0.001" izz="0.001"/>
+        </inertial>
+      </link>
+
+      <joint name="${prefix}_${side}_wheel_joint" type="continuous">
+        <parent link="${prefix}_base_link"/>
+        <child link="${prefix}_${side}_wheel_link"/>
+        <origin xyz="${fra2mo_wheel_x} ${y} ${fra2mo_wheel_z}" rpy="0 0 ${yaw}"/>
+        <axis xyz="0 ${axis_y} 0"/>
+        <limit effort="100" velocity="100"/>
+        <dynamics damping="0.5" friction="0.01"/>
+      </joint>
+    </xacro:macro>
+
+    <xacro:fra2mo_wheel side="left" y="${fra2mo_wheel_y}" yaw="0" axis_y="1"/>
+    <xacro:fra2mo_wheel side="right" y="${-fra2mo_wheel_y}" yaw="${-M_PI}" axis_y="-1"/>
+
+    <!-- ===== Sensor mounting points (physical features of the chassis) ===== -->
+    <link name="${prefix}_lidar_mount_link"/>
+    <joint name="${prefix}_lidar_mount_joint" type="fixed">
+      <parent link="${prefix}_base_link"/>
+      <child link="${prefix}_lidar_mount_link"/>
+      <origin xyz="0.0 0.0 0.125" rpy="0 0 0"/>
+    </joint>
+
+    <link name="${prefix}_camera_mount_link"/>
+    <joint name="${prefix}_camera_mount_joint" type="fixed">
+      <parent link="${prefix}_base_link"/>
+      <child link="${prefix}_camera_mount_link"/>
+      <origin xyz="0.090925 0.0 0.06670" rpy="0 0 0"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

@@ -1,0 +1,230 @@
+<?xml version="1.0"?>
+<!--
+  Mars world, complete: 14 x 14 m arena, rock field, polygonal rock, open ring rock, two rock walls
+  + 9 colour samples (one inside the ring).
+  Smooth ground, Mars lighting. World systems:
+    Physics (1 ms step), UserCommands, SceneBroadcaster, Sensors (ogre2: cameras + gpu_lidar),
+    Contact (gripper contact sensor).
+  Models: rover_bringup/models (found through GZ_SIM_RESOURCE_PATH, set by sim.launch.py).
+  Robot spawn point: origin, facing +x (clear area of radius >= 1.5 m). The arena is shifted by
+  (-1.2, +1.2) m: rocks and samples lie toward its bottom-right corner (-y, +x), so the rover can
+  drive behind the ring.
+-->
+<sdf version="1.9">
+  <world name="mars_full">
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>
+
+    <!-- Mars gravity (3.721 m/s^2) is NOT used: the robot controllers and gripper are tuned for
+         Earth gravity; set it here if needed. -->
+    <scene>
+      <ambient>0.5 0.4 0.35 1</ambient>
+      <background>0.85 0.65 0.5 1</background>
+      <grid>false</grid>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.82 0.75 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <include>
+      <uri>model://mars_ground</uri>
+    </include>
+
+    <!-- 14 x 14 m arena: boundary ridge 0.6 m high (closed perimeter: SLAM and frontier exploration
+         terminate), centred on (-1.2, 1.2): inner faces at x = -8.2 / 5.8, y = -5.8 / 8.2. Rocks and
+         samples are at least 1.5 m from the ridge, the ring 2.0 m -->
+    <model name="mars_boundary">
+      <static>true</static>
+      <pose>-1.2 1.2 0 0 0 0</pose>
+      <link name="link">
+      <collision name="north_collision"><pose>7.15 0 0.3 0 0 0</pose><geometry><box><size>0.3 14.6 0.6</size></box></geometry></collision>
+      <visual name="north_visual"><pose>7.15 0 0.3 0 0 0</pose><geometry><box><size>0.3 14.6 0.6</size></box></geometry>
+        <material>
+          <ambient>0.36 0.22 0.16 1</ambient>
+          <diffuse>0.42 0.27 0.19 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="south_collision"><pose>-7.15 0 0.3 0 0 0</pose><geometry><box><size>0.3 14.6 0.6</size></box></geometry></collision>
+      <visual name="south_visual"><pose>-7.15 0 0.3 0 0 0</pose><geometry><box><size>0.3 14.6 0.6</size></box></geometry>
+        <material>
+          <ambient>0.36 0.22 0.16 1</ambient>
+          <diffuse>0.42 0.27 0.19 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="east_collision"><pose>0 7.15 0.3 0 0 0</pose><geometry><box><size>14 0.3 0.6</size></box></geometry></collision>
+      <visual name="east_visual"><pose>0 7.15 0.3 0 0 0</pose><geometry><box><size>14 0.3 0.6</size></box></geometry>
+        <material>
+          <ambient>0.36 0.22 0.16 1</ambient>
+          <diffuse>0.42 0.27 0.19 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="west_collision"><pose>0 -7.15 0.3 0 0 0</pose><geometry><box><size>14 0.3 0.6</size></box></geometry></collision>
+      <visual name="west_visual"><pose>0 -7.15 0.3 0 0 0</pose><geometry><box><size>14 0.3 0.6</size></box></geometry>
+        <material>
+          <ambient>0.36 0.22 0.16 1</ambient>
+          <diffuse>0.42 0.27 0.19 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      </link>
+    </model>
+
+    <!-- 9 rocks within 4.5 m of the origin: every obstacle is taller than the LiDAR plane -->
+    <include>
+      <uri>model://mars_rock_field</uri>
+      <name>mars_rock_field</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- Open ring rock (inner radius 1.5 m, opening about 1.5 m wide) in the top-left corner of the
+         arena, opening toward its top-right corner (5.8, 8.2); 2.0 m from the ridge (room for the
+         rover behind the ring), at least 0.8 m from rocks and samples. sample_green_3 at its
+         centre. -->
+    <include>
+      <uri>model://mars_ring</uri>
+      <name>mars_ring</name>
+      <pose>-4.5 4.5 0 0 0 0.345</pose>
+    </include>
+
+    <!-- Medium polygonal rock toward the centre (0.8 x 0.7 m, 0.5 m high, above the LiDAR plane):
+         irregular hexagon extruded upward, clear of the spawn of the rover and of the samples -->
+    <model name="mars_rock_polygon">
+      <static>true</static>
+      <pose>-1.4 0.6 0 0 0 0.3</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <polyline>
+              <point>0.42 0.0</point>
+              <point>0.2 0.33</point>
+              <point>-0.18 0.38</point>
+              <point>-0.4 0.06</point>
+              <point>-0.28 -0.3</point>
+              <point>0.12 -0.36</point>
+              <height>0.5</height>
+            </polyline>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <polyline>
+              <point>0.42 0.0</point>
+              <point>0.2 0.33</point>
+              <point>-0.18 0.38</point>
+              <point>-0.4 0.06</point>
+              <point>-0.28 -0.3</point>
+              <point>0.12 -0.36</point>
+              <height>0.5</height>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0.36 0.22 0.16 1</ambient>
+            <diffuse>0.42 0.27 0.19 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Two rock walls (2.5 x 0.25 m, 0.5 m high, above the LiDAR plane) in the free strips of the
+         arena: along x in the top strip, along y in the left strip; 1.45 m from the ridge, clear
+         of the passage behind the ring and of the area in front of its opening -->
+    <model name="mars_wall_top">
+      <static>true</static>
+      <pose>1.0 6.6 0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><pose>0 0 0.25 0 0 0</pose><geometry><box><size>2.5 0.25 0.5</size></box></geometry></collision>
+        <visual name="visual"><pose>0 0 0.25 0 0 0</pose><geometry><box><size>2.5 0.25 0.5</size></box></geometry>
+          <material>
+            <ambient>0.36 0.22 0.16 1</ambient>
+            <diffuse>0.42 0.27 0.19 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mars_wall_left">
+      <static>true</static>
+      <pose>-6.6 -1.0 0 0 0 1.5708</pose>
+      <link name="link">
+        <collision name="collision"><pose>0 0 0.25 0 0 0</pose><geometry><box><size>2.5 0.25 0.5</size></box></geometry></collision>
+        <visual name="visual"><pose>0 0 0.25 0 0 0</pose><geometry><box><size>2.5 0.25 0.5</size></box></geometry>
+          <material>
+            <ambient>0.36 0.22 0.16 1</ambient>
+            <diffuse>0.42 0.27 0.19 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Graspable samples (2 per colour, + sample_green_3 in the ring; one colour per container
+         compartment / ArUco 23-26).
+         Instance names listed in config/graspable_samples.yaml (one DetachableJoint each). -->
+    <include>
+      <uri>model://sample_red</uri>
+      <name>sample_red_1</name>
+      <pose>1.8 0.2 0.016 0 0 0</pose>
+    </include>
+    <include>
+      <uri>model://sample_red</uri>
+      <name>sample_red_2</name>
+      <pose>-1.5 5.6 0.016 0 0 0</pose>
+    </include>
+    <include>
+      <uri>model://sample_green</uri>
+      <name>sample_green_1</name>
+      <pose>-2.2 -0.6 0.016 0 0 0</pose>
+    </include>
+    <include>
+      <uri>model://sample_green</uri>
+      <name>sample_green_2</name>
+      <pose>3.0 -3.3 0.016 0 0 0</pose>
+    </include>
+    <include>
+      <uri>model://sample_blue</uri>
+      <name>sample_blue_1</name>
+      <pose>0.3 -1.9 0.016 0 0 0</pose>
+    </include>
+    <include>
+      <uri>model://sample_blue</uri>
+      <name>sample_blue_2</name>
+      <pose>4.0 1.5 0.016 0 0 0</pose>
+    </include>
+    <include>
+      <uri>model://sample_yellow</uri>
+      <name>sample_yellow_1</name>
+      <pose>-0.6 1.9 0.016 0 0 0</pose>
+    </include>
+    <include>
+      <uri>model://sample_yellow</uri>
+      <name>sample_yellow_2</name>
+      <pose>-3.8 -3.6 0.016 0 0 0</pose>
+    </include>
+    <include>
+      <uri>model://sample_green</uri>
+      <name>sample_green_3</name>
+      <pose>-4.5 4.5 0.016 0 0 0</pose>
+    </include>
+
+  </world>
+</sdf>

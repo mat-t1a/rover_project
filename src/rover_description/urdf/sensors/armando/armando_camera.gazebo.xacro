@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo Harmonic camera sensor of the Armando eye-in-hand camera.
+  Image:       <topic>                         -> bridged to the same ROS name
+  CameraInfo:  <topic dir>/camera_info         (gz-sensors convention)
+  Rendering requires the gz-sim-sensors-system in the world (rover_bringup/worlds/*.sdf).
+  Defaults are the original values (1920x1080, 60 deg, 30 Hz, no noise); armando_system overrides
+  resolution and rate (1024x768, 15 Hz) to keep the simulation usable.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="armando_camera_gazebo" params="
+      prefix:=armando_camera
+      topic:=/armando/camera/image_raw
+      width:=1920
+      height:=1080
+      horizontal_fov:=1.047
+      near:=0.1
+      far:=5
+      update_rate:=30
+      noise_stddev:=0.0">
+
+    <gazebo reference="${prefix}_link">
+      <sensor name="${prefix}" type="camera">
+        <camera>
+          <horizontal_fov>${horizontal_fov}</horizontal_fov>
+          <image>
+            <width>${width}</width>
+            <height>${height}</height>
+          </image>
+          <clip>
+            <near>${near}</near>
+            <far>${far}</far>
+          </clip>
+          <xacro:if value="${noise_stddev > 0}">
+            <noise>
+              <type>gaussian</type>
+              <mean>0.0</mean>
+              <stddev>${noise_stddev}</stddev>
+            </noise>
+          </xacro:if>
+        </camera>
+        <always_on>1</always_on>
+        <update_rate>${update_rate}</update_rate>
+        <visualize>true</visualize>
+        <topic>${topic}</topic>
+        <gz_frame_id>${prefix}_optical_frame</gz_frame_id>
+      </sensor>
+    </gazebo>
+
+  </xacro:macro>
+
+</robot>

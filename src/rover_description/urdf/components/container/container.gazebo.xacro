@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo Harmonic specifics of the container: textures of the ArUco markers.
+
+  Why preserveFixedJoint: the markers are attached with fixed joints, so sdformat would merge
+  ("lump") them into fra2mo_base_footprint; the URDF <texture> is converted to a black material
+  (verified with `gz sdf -p`: diffuse 0 0 0) -> black squares on the walls in Gazebo.
+  Keeping them as separate links and giving the PBR material inside a <visual> block makes the
+  texture apply (verified with a rendered camera image).
+
+  The texture path is absolute (file://$(find ...)), so it does not depend on GZ_SIM_RESOURCE_PATH.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="container_gazebo" params="prefix:=container">
+
+    <xacro:macro name="container_aruco_gazebo" params="id">
+      <gazebo reference="${prefix}_aruco_${id}_joint">
+        <preserveFixedJoint>true</preserveFixedJoint>
+      </gazebo>
+      <!-- the material must be inside <visual>: a bare <material> block is ignored by sdformat 14 -->
+      <gazebo reference="${prefix}_aruco_${id}_link">
+        <visual>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <specular>0 0 0 1</specular>
+            <pbr>
+              <metal>
+                <albedo_map>file://$(find rover_description)/models/aruco_marker_${id}/materials/textures/aruco_${id}.png</albedo_map>
+                <metalness>0.0</metalness>
+                <roughness>1.0</roughness>
+              </metal>
+            </pbr>
+          </material>
+        </visual>
+      </gazebo>
+    </xacro:macro>
+
+    <xacro:container_aruco_gazebo id="23"/>
+    <xacro:container_aruco_gazebo id="24"/>
+    <xacro:container_aruco_gazebo id="25"/>
+    <xacro:container_aruco_gazebo id="26"/>
+
+  </xacro:macro>
+
+</robot>

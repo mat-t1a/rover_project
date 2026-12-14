@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+  Common constants and inertia macros (SI units: m, kg, s, rad).
+  Definitions only: this file emits no URDF elements, so it can be safely
+  included by every component that needs it.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:property name="M_PI" value="3.1415926535897931"/>
+  <xacro:property name="M_PI_2" value="1.570796327"/>
+  <xacro:property name="DEG_TO_RAD" value="0.017453293"/>
+
+  <!-- Solid cylinder, axis along Z -->
+  <xacro:macro name="cylinder_inertia" params="m r h">
+    <inertia ixx="${m*(3*r*r+h*h)/12}" ixy="0" ixz="0"
+             iyy="${m*(3*r*r+h*h)/12}" iyz="0"
+             izz="${(m*r*r)/2}"/>
+  </xacro:macro>
+
+  <!-- Solid box with sides x, y, z -->
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0"
+             iyy="${m*(x*x+z*z)/12}" iyz="0"
+             izz="${m*(x*x+y*y)/12}"/>
+  </xacro:macro>
+
+  <!-- Diagonal inertia given explicitly (keeps legacy values readable) -->
+  <xacro:macro name="diag_inertia" params="ixx iyy izz">
+    <inertia ixx="${ixx}" ixy="0" ixz="0" iyy="${iyy}" iyz="0" izz="${izz}"/>
+  </xacro:macro>
+
+</robot>

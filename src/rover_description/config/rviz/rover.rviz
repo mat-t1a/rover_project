@@ -1,0 +1,746 @@
+Panels:
+  - Class: rviz_common/Displays
+    Help Height: 78
+    Name: Displays
+    Property Tree Widget:
+      Expanded:
+        - /Global Options1
+        - /RobotModel1
+      Splitter Ratio: 0.5
+    Tree Height: 249
+  - Class: rviz_common/Selection
+    Name: Selection
+  - Class: rviz_common/Tool Properties
+    Expanded:
+      - /2D Goal Pose1
+      - /Publish Point1
+    Name: Tool Properties
+    Splitter Ratio: 0.5886790156364441
+  - Class: rviz_common/Views
+    Expanded:
+      - /Current View1
+    Name: Views
+    Splitter Ratio: 0.5
+  - Class: rviz_common/Time
+    Experimental: false
+    Name: Time
+    SyncMode: 0
+    SyncSource: Fra2mo LaserScan
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Alpha: 0.5
+      Cell Size: 0.5
+      Class: rviz_default_plugins/Grid
+      Color: 160; 160; 164
+      Enabled: true
+      Line Style:
+        Line Width: 0.029999999329447746
+        Value: Lines
+      Name: Grid
+      Normal Cell Count: 0
+      Offset:
+        X: -1.2
+        Y: 1.2
+        Z: 0
+      Plane: XY
+      Plane Cell Count: 32
+      Reference Frame: <Fixed Frame>
+      Value: true
+    - Alpha: 1
+      Class: rviz_default_plugins/RobotModel
+      Collision Enabled: false
+      Description File: ""
+      Description Source: Topic
+      Description Topic:
+        Depth: 5
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /robot_description
+      Enabled: true
+      Links:
+        All Links Enabled: true
+        Expand Joint Details: false
+        Expand Link Details: false
+        Expand Tree: false
+        Link Tree Style: Links in Alphabetic Order
+        armando_base_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_bracket_2_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_bracket_3_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_camera_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_camera_optical_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        armando_camera_spacer_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_gripper_actuator_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        armando_gripper_base_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_gripper_left_finger_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_gripper_right_finger_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_link_1:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_link_2:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        armando_link_3:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        armando_link_4:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        armando_servo_2_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_servo_3_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_servo_4_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_servo_5_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        armando_tcp_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        armando_wrist_flange_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        armando_wrist_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_armando_mount_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        container_aruco_23_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_aruco_24_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_aruco_25_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_aruco_26_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_base_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        container_bottom_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_caster_fork_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_caster_support_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_caster_wheel_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_compartment_1_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        container_compartment_2_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        container_compartment_3_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        container_compartment_4_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        container_divider_long_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_divider_trans_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_wall_front_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_wall_left_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_wall_rear_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        container_wall_right_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        fra2mo_base_footprint:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_base_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        fra2mo_camera_bottom_screw_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_camera_color_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_camera_color_optical_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_camera_depth_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_camera_depth_optical_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_camera_infra1_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_camera_infra1_optical_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_camera_infra2_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_camera_infra2_optical_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_camera_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        fra2mo_camera_mount_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_left_wheel_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        fra2mo_lidar_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        fra2mo_lidar_mount_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        fra2mo_right_wheel_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+      Mass Properties:
+        Inertia: false
+        Mass: false
+      Name: RobotModel
+      TF Prefix: ""
+      Update Interval: 0
+      Value: true
+      Visual Enabled: true
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Frame Timeout: 15
+      Frames:
+        All Enabled: true
+        armando_base_link:
+          Value: true
+        armando_bracket_2_link:
+          Value: true
+        armando_bracket_3_link:
+          Value: true
+        armando_camera_link:
+          Value: true
+        armando_camera_optical_frame:
+          Value: true
+        armando_camera_spacer_link:
+          Value: true
+        armando_gripper_actuator_link:
+          Value: true
+        armando_gripper_base_link:
+          Value: true
+        armando_gripper_left_finger_link:
+          Value: true
+        armando_gripper_right_finger_link:
+          Value: true
+        armando_link_1:
+          Value: true
+        armando_link_2:
+          Value: true
+        armando_link_3:
+          Value: true
+        armando_link_4:
+          Value: true
+        armando_servo_2_link:
+          Value: true
+        armando_servo_3_link:
+          Value: true
+        armando_servo_4_link:
+          Value: true
+        armando_servo_5_link:
+          Value: true
+        armando_tcp_link:
+          Value: true
+        armando_wrist_flange_link:
+          Value: true
+        armando_wrist_link:
+          Value: true
+        container_armando_mount_link:
+          Value: true
+        container_aruco_23_link:
+          Value: true
+        container_aruco_24_link:
+          Value: true
+        container_aruco_25_link:
+          Value: true
+        container_aruco_26_link:
+          Value: true
+        container_base_link:
+          Value: true
+        container_bottom_link:
+          Value: true
+        container_caster_fork_link:
+          Value: true
+        container_caster_support_link:
+          Value: true
+        container_caster_wheel_link:
+          Value: true
+        container_compartment_1_link:
+          Value: true
+        container_compartment_2_link:
+          Value: true
+        container_compartment_3_link:
+          Value: true
+        container_compartment_4_link:
+          Value: true
+        container_divider_long_link:
+          Value: true
+        container_divider_trans_link:
+          Value: true
+        container_wall_front_link:
+          Value: true
+        container_wall_left_link:
+          Value: true
+        container_wall_rear_link:
+          Value: true
+        container_wall_right_link:
+          Value: true
+        fra2mo_base_footprint:
+          Value: true
+        fra2mo_base_link:
+          Value: true
+        fra2mo_camera_bottom_screw_frame:
+          Value: true
+        fra2mo_camera_color_frame:
+          Value: true
+        fra2mo_camera_color_optical_frame:
+          Value: true
+        fra2mo_camera_depth_frame:
+          Value: true
+        fra2mo_camera_depth_optical_frame:
+          Value: true
+        fra2mo_camera_infra1_frame:
+          Value: true
+        fra2mo_camera_infra1_optical_frame:
+          Value: true
+        fra2mo_camera_infra2_frame:
+          Value: true
+        fra2mo_camera_infra2_optical_frame:
+          Value: true
+        fra2mo_camera_link:
+          Value: true
+        fra2mo_camera_mount_link:
+          Value: true
+        fra2mo_left_wheel_link:
+          Value: true
+        fra2mo_lidar_link:
+          Value: true
+        fra2mo_lidar_mount_link:
+          Value: true
+        fra2mo_right_wheel_link:
+          Value: true
+        odom:
+          Value: true
+      Marker Scale: 0.15000000596046448
+      Name: TF
+      Show Arrows: false
+      Show Axes: true
+      Show Names: false
+      Tree:
+        odom:
+          fra2mo_base_footprint:
+            fra2mo_base_link:
+              container_base_link:
+                container_armando_mount_link:
+                  armando_base_link:
+                    armando_link_1:
+                      armando_servo_2_link:
+                        armando_link_2:
+                          armando_bracket_2_link:
+                            armando_servo_3_link:
+                              armando_link_3:
+                                armando_bracket_3_link:
+                                  armando_servo_4_link:
+                                    armando_link_4:
+                                      armando_wrist_link:
+                                        armando_servo_5_link:
+                                          armando_camera_spacer_link:
+                                            armando_camera_link:
+                                              armando_camera_optical_frame:
+                                                {}
+                                          armando_wrist_flange_link:
+                                            armando_gripper_base_link:
+                                              armando_gripper_actuator_link:
+                                                {}
+                                              armando_gripper_left_finger_link:
+                                                {}
+                                              armando_gripper_right_finger_link:
+                                                {}
+                                              armando_tcp_link:
+                                                {}
+                container_bottom_link:
+                  container_aruco_23_link:
+                    {}
+                  container_aruco_24_link:
+                    {}
+                  container_aruco_25_link:
+                    {}
+                  container_aruco_26_link:
+                    {}
+                  container_compartment_1_link:
+                    {}
+                  container_compartment_2_link:
+                    {}
+                  container_compartment_3_link:
+                    {}
+                  container_compartment_4_link:
+                    {}
+                  container_divider_long_link:
+                    {}
+                  container_divider_trans_link:
+                    {}
+                  container_wall_front_link:
+                    {}
+                  container_wall_left_link:
+                    {}
+                  container_wall_rear_link:
+                    {}
+                  container_wall_right_link:
+                    {}
+                container_caster_support_link:
+                  container_caster_fork_link:
+                    container_caster_wheel_link:
+                      {}
+              fra2mo_camera_mount_link:
+                fra2mo_camera_bottom_screw_frame:
+                  fra2mo_camera_link:
+                    fra2mo_camera_color_frame:
+                      fra2mo_camera_color_optical_frame:
+                        {}
+                    fra2mo_camera_depth_frame:
+                      fra2mo_camera_depth_optical_frame:
+                        {}
+                    fra2mo_camera_infra1_frame:
+                      fra2mo_camera_infra1_optical_frame:
+                        {}
+                    fra2mo_camera_infra2_frame:
+                      fra2mo_camera_infra2_optical_frame:
+                        {}
+              fra2mo_left_wheel_link:
+                {}
+              fra2mo_lidar_mount_link:
+                fra2mo_lidar_link:
+                  {}
+              fra2mo_right_wheel_link:
+                {}
+      Update Interval: 0
+      Value: true
+    - Angle Tolerance: 0.10000000149011612
+      Class: rviz_default_plugins/Odometry
+      Covariance:
+        Orientation:
+          Alpha: 0.5
+          Color: 255; 255; 127
+          Color Style: Unique
+          Frame: Local
+          Offset: 1
+          Scale: 1
+          Value: false
+        Position:
+          Alpha: 0.30000001192092896
+          Color: 204; 51; 204
+          Scale: 1
+          Value: false
+        Value: false
+      Enabled: true
+      Keep: 50
+      Name: Fra2mo Odometry
+      Position Tolerance: 0.05000000074505806
+      Shape:
+        Alpha: 1
+        Axes Length: 0.10000000149011612
+        Axes Radius: 0.009999999776482582
+        Color: 255; 25; 0
+        Head Length: 0.029999999329447746
+        Head Radius: 0.019999999552965164
+        Shaft Length: 0.10000000149011612
+        Shaft Radius: 0.009999999776482582
+        Value: Arrow
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /fra2mo/odom
+      Value: true
+    - Alpha: 1
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 10
+        Min Value: -10
+        Value: true
+      Axis: Z
+      Channel Name: intensity
+      Class: rviz_default_plugins/LaserScan
+      Color: 255; 0; 0
+      Color Transformer: FlatColor
+      Decay Time: 0
+      Enabled: true
+      Invert Rainbow: false
+      Max Color: 255; 255; 255
+      Max Intensity: 0
+      Min Color: 0; 0; 0
+      Min Intensity: 0
+      Name: Fra2mo LaserScan
+      Position Transformer: XYZ
+      Selectable: true
+      Size (Pixels): 3
+      Size (m): 0.05000000074505806
+      Style: Flat Squares
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: /fra2mo/scan
+      Use Fixed Frame: true
+      Use rainbow: true
+      Value: true
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Name: Fra2mo Camera
+      Normalize Range: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /fra2mo/camera/image_raw
+      Value: true
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Name: Armando Camera
+      Normalize Range: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /armando/camera/image_raw
+      Value: true
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: odom
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/Interact
+      Hide Inactive Objects: true
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+    - Class: rviz_default_plugins/FocusCamera
+    - Class: rviz_default_plugins/Measure
+      Line color: 128; 128; 0
+    - Class: rviz_default_plugins/SetInitialPose
+      Covariance x: 0.25
+      Covariance y: 0.25
+      Covariance yaw: 0.06853891909122467
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /initialpose
+    - Class: rviz_default_plugins/SetGoal
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /goal_pose
+    - Class: rviz_default_plugins/PublishPoint
+      Single click: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /clicked_point
+  Transformation:
+    Current:
+      Class: rviz_default_plugins/TF
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 7
+      Enable Stereo Rendering:
+        Stereo Eye Separation: 0.05999999865889549
+        Stereo Focal Distance: 1
+        Swap Stereo Eyes: false
+        Value: false
+      Focal Point:
+        X: -0.15000000596046448
+        Y: 0
+        Z: 0.15000000596046448
+      Focal Shape Fixed Size: true
+      Focal Shape Size: 0.05000000074505806
+      Invert Z Axis: false
+      Name: Current View
+      Near Clip Distance: 0.009999999776482582
+      Pitch: 0.8999999761581421
+      Target Frame: <Fixed Frame>
+      Value: Orbit (rviz)
+      Yaw: 0.800000011920929
+    Saved: ~
+Window Geometry:
+  Armando Camera:
+    collapsed: false
+  Displays:
+    collapsed: false
+  Fra2mo Camera:
+    collapsed: false
+  Height: 900
+  Hide Left Dock: false
+  Hide Right Dock: false
+  QMainWindow State: 000000ff00000000fd00000003000000000000012c0000032efc0200000004fb000000100044006900730070006c006100790073010000003b00000182000000c700fffffffb0000001200530065006c0065006300740069006f006e00000001c80000005c0000005c00fffffffb0000001e0054006f006f006c002000500072006f0070006500720074006900650073000000017a000000910000005c00fffffffb0000000a0056006900650077007301000001c300000135000000a000ffffff00000001000001400000032efc0200000002fb0000001a0046007200610032006d006f002000430061006d006500720061010000003b000001ae0000002800fffffffb0000001c00410072006d0061006e0064006f002000430061006d00650072006101000001ef0000017a0000002800ffffff000000030000057800000037fc0100000001fb0000000800540069006d00650100000000000005780000003700ffffff000001c10000032e00000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+  Selection:
+    collapsed: false
+  Time:
+    collapsed: false
+  Tool Properties:
+    collapsed: false
+  Views:
+    collapsed: false
+  Width: 1400
+  X: 28
+  Y: 28

@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo Harmonic specifics of Armando:
+   - keep the gripper body as a separate SDF link (parent link of the DetachableJoint plugins
+     added by rover_bringup for the graspable samples of the world)
+   - gripper contact sensors (palm and both fingers) -> /armando/gripper/contact
+     (needs gz-sim-contact-system in the world)
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="armando_gazebo" params="prefix:=armando">
+
+    <!-- CRUCIAL: prevents the gripper link from being merged with the other links -->
+    <gazebo reference="${prefix}_gripper_base_joint">
+      <preserveFixedJoint>true</preserveFixedJoint>
+    </gazebo>
+
+    <!-- 
+      One contact sensor per gripper link (palm + both fingers) publishing to the shared topic.
+      Keep <topic> inside <contact> (gz-sim ignores <topic> directly under <sensor>), and use
+      unnamed URDF collisions so SDF names them <link>_collision rather than *_fixed_joint_lump_*.
+    -->
+    <xacro:macro name="armando_contact_sensor" params="link">
+      <gazebo reference="${link}">
+        <sensor name="${link}_contact" type="contact">
+          <always_on>true</always_on>
+          <update_rate>50.0</update_rate>
+          <contact>
+            <collision>${link}_collision</collision>
+            <topic>/${prefix}/gripper/contact</topic>
+          </contact>
+        </sensor>
+      </gazebo>
+    </xacro:macro>
+
+    <xacro:armando_contact_sensor link="${prefix}_gripper_base_link"/>
+    <xacro:armando_contact_sensor link="${prefix}_gripper_left_finger_link"/>
+    <xacro:armando_contact_sensor link="${prefix}_gripper_right_finger_link"/>
+
+
+  </xacro:macro>
+
+</robot>

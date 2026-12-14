@@ -1,0 +1,14 @@
+# colcon workspace artefacts (when built on the host or in a mounted workspace)
+build/
+install/
+log/
+
+# temporary copy of src/ made by docker_scripts/docker_build_image.sh
+**/docker_scripts/tmp_sources/
+
+# Python
+__pycache__/
+*.pyc
+
+# VS Code IntelliSense database (machine-specific)
+.vscode/browse.vc.db*

@@ -1,0 +1,276 @@
+<?xml version="1.0"?>
+<!--
+  COMPONENT: rear caching container (passive mechanical structure).
+
+  - Thin bottom, perimeter walls, internal dividers (the 3 short-side walls are thick).
+  - 4 hollow compartments (reference frames only).
+  - Independent passive swivel caster touching the ground.
+  - 4 ArUco markers (IDs 23-26) on the front wall and on the transverse divider.
+  - Mounting interface for the manipulator on top of the rear wall.
+
+  Exposed frames:
+    ${prefix}_base_link            root of the component (attached by the assembly)
+    ${prefix}_armando_mount_link   top-centre of the rear wall: manipulator mounting point
+
+  Interface:  <xacro:container parent="..."> <origin .../> </xacro:container>
+  The mounting transform (origin block) is decided by the assembly (robot.urdf.xacro).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rover_description)/urdf/common/inertia.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/common/materials.xacro"/>
+
+  <xacro:macro name="container" params="
+      parent
+      *origin
+      prefix:=container
+      length_x:=0.38
+      width_y:=0.18
+      bottom_thickness:=0.004
+      wall_height:=0.06
+      short_wall_thickness:=0.03
+      side_wall_thickness:=0.005
+      armando_wall_thickness:=0.060
+      caster_radius:=0.025
+      caster_width:=0.015
+      wall_overlap:=0.003
+      height_above_ground:=0.0">
+
+    <!--
+      Caster geometry: steer joint 0.02 m below ${prefix}_base_link, wheel axle `caster_drop`
+      below the steer joint. height_above_ground = height of ${prefix}_base_link above the
+      floor, given by the assembly: when set (> 0) the axle is placed so that the wheel
+      touches the floor.
+    -->
+    <xacro:property name="caster_steer_z" value="0.02"/>
+    <xacro:property name="caster_drop"
+        value="${height_above_ground - caster_steer_z - caster_radius if height_above_ground > 0 else 0.027}"/>
+
+    <!-- Height of the wall tops in ${prefix}_base_link -->
+    <xacro:property name="wall_base_z" value="${bottom_thickness - wall_overlap}"/>
+    <xacro:property name="wall_top_z" value="${bottom_thickness / 2 + wall_base_z + wall_height}"/>
+
+    <!-- ================================================= -->
+    <!-- 1. MOUNT JOINT & BASE LINK                         -->
+    <!-- ================================================= -->
+    <joint name="${prefix}_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${prefix}_base_link"/>
+      <xacro:insert_block name="origin"/>
+    </joint>
+
+    <link name="${prefix}_base_link">
+      <inertial>
+        <mass value="0.2"/>
+        <xacro:diag_inertia ixx="0.0005" iyy="0.0005" izz="0.0005"/>
+      </inertial>
+    </link>
+
+    <!-- ================================================= -->
+    <!-- 2. GEOMETRIC STRUCTURE                             -->
+    <!-- ================================================= -->
+
+    <!-- 2.1 Thin bottom -->
+    <link name="${prefix}_bottom_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><box size="${length_x} ${width_y} ${bottom_thickness}"/></geometry>
+        <xacro:rover_material color="gray"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><box size="${length_x} ${width_y} ${bottom_thickness}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.3"/>
+        <xacro:diag_inertia ixx="0.001" iyy="0.001" izz="0.001"/>
+      </inertial>
+    </link>
+    <joint name="${prefix}_bottom_joint" type="fixed">
+      <parent link="${prefix}_base_link"/>
+      <child link="${prefix}_bottom_link"/>
+      <origin xyz="0 0 ${bottom_thickness / 2}" rpy="0 0 0"/>
+    </joint>
+
+    <!-- Generic wall: box of size (sx, sy, wall_height) standing on the bottom -->
+    <xacro:macro name="container_wall" params="name sx sy x y mass">
+      <link name="${prefix}_${name}_link">
+        <visual>
+          <origin xyz="0 0 ${wall_height / 2}" rpy="0 0 0"/>
+          <geometry><box size="${sx} ${sy} ${wall_height}"/></geometry>
+          <xacro:rover_material color="gray"/>
+        </visual>
+        <collision>
+          <origin xyz="0 0 ${wall_height / 2}" rpy="0 0 0"/>
+          <geometry><box size="${sx} ${sy} ${wall_height}"/></geometry>
+        </collision>
+        <inertial>
+          <mass value="${mass}"/>
+          <xacro:diag_inertia ixx="0.0001" iyy="0.0001" izz="0.0001"/>
+        </inertial>
+      </link>
+      <joint name="${prefix}_${name}_joint" type="fixed">
+        <parent link="${prefix}_bottom_link"/>
+        <child link="${prefix}_${name}_link"/>
+        <origin xyz="${x} ${y} ${wall_base_z}" rpy="0 0 0"/>
+      </joint>
+    </xacro:macro>
+
+    <!-- 2.2 First short wall: front perimeter wall (thick) -->
+    <xacro:container_wall name="wall_front" sx="${short_wall_thickness}" sy="${width_y}"
+        x="${length_x / 2 - short_wall_thickness / 2}" y="0" mass="0.15"/>
+    <!-- 2.3 Third short wall: rear perimeter wall (thick, ARMANDO rests on it) -->
+    <xacro:container_wall name="wall_rear" sx="${armando_wall_thickness}" sy="${width_y}"
+        x="${-length_x / 2 + armando_wall_thickness / 2}" y="0" mass="0.2"/>
+    <!-- 2.4 / 2.5 Side perimeter walls -->
+    <xacro:container_wall name="wall_left" sx="${length_x - short_wall_thickness}" sy="${side_wall_thickness}"
+        x="0" y="${width_y / 2 - side_wall_thickness / 2}" mass="0.08"/>
+    <xacro:container_wall name="wall_right" sx="${length_x - short_wall_thickness}" sy="${side_wall_thickness}"
+        x="0" y="${-width_y / 2 + side_wall_thickness / 2}" mass="0.08"/>
+    <!-- 2.6 Internal longitudinal divider (X axis) -->
+    <xacro:container_wall name="divider_long" sx="${length_x - short_wall_thickness}" sy="${side_wall_thickness}"
+        x="0" y="0" mass="0.08"/>
+    <!-- 2.7 Second short wall: internal transverse divider -->
+    <xacro:container_wall name="divider_trans" sx="${short_wall_thickness}" sy="${width_y}"
+        x="0" y="0" mass="0.12"/>
+
+    <!-- ================================================= -->
+    <!-- 3. FOUR HOLLOW COMPARTMENTS (reference frames)     -->
+    <!-- ================================================= -->
+    <xacro:macro name="container_compartment" params="id sx sy">
+      <link name="${prefix}_compartment_${id}_link">
+        <inertial>
+          <mass value="0.01"/>
+          <xacro:diag_inertia ixx="1e-5" iyy="1e-5" izz="1e-5"/>
+        </inertial>
+      </link>
+      <joint name="${prefix}_compartment_${id}_joint" type="fixed">
+        <parent link="${prefix}_bottom_link"/>
+        <child link="${prefix}_compartment_${id}_link"/>
+        <origin xyz="${sx * (length_x - short_wall_thickness) / 4} ${sy * (width_y - 2 * side_wall_thickness) / 4} ${bottom_thickness + wall_height / 2}" rpy="0 0 0"/>
+      </joint>
+    </xacro:macro>
+
+    <xacro:container_compartment id="1" sx="1" sy="1"/>
+    <xacro:container_compartment id="2" sx="1" sy="-1"/>
+    <xacro:container_compartment id="3" sx="-1" sy="1"/>
+    <xacro:container_compartment id="4" sx="-1" sy="-1"/>
+
+    <!-- ================================================= -->
+    <!-- 4. INDEPENDENT PASSIVE REAR CASTER                 -->
+    <!--    (state published through ros2_control, no controller) -->
+    <!-- ================================================= -->
+    <link name="${prefix}_caster_support_link">
+      <visual>
+        <origin xyz="0 0 -0.01" rpy="0 0 0"/>
+        <geometry><box size="0.03 0.03 0.02"/></geometry>
+        <xacro:rover_material color="black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 -0.01" rpy="0 0 0"/>
+        <geometry><box size="0.03 0.03 0.02"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.1"/>
+        <xacro:diag_inertia ixx="0.0001" iyy="0.0001" izz="0.0001"/>
+      </inertial>
+    </link>
+    <joint name="${prefix}_caster_support_joint" type="fixed">
+      <parent link="${prefix}_base_link"/>
+      <child link="${prefix}_caster_support_link"/>
+      <origin xyz="${-length_x / 2 + short_wall_thickness / 2} 0.0 0.0" rpy="0 0 0"/>
+    </joint>
+
+    <link name="${prefix}_caster_fork_link">
+      <visual>
+        <origin xyz="-0.01 0 -0.015" rpy="0 0 0"/>
+        <geometry><box size="0.015 0.04 0.03"/></geometry>
+        <xacro:rover_material color="gray"/>
+      </visual>
+      <collision>
+        <origin xyz="-0.01 0 -0.015" rpy="0 0 0"/>
+        <geometry><box size="0.015 0.04 0.03"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.15"/>
+        <xacro:diag_inertia ixx="0.0001" iyy="0.0001" izz="0.0001"/>
+      </inertial>
+    </link>
+    <joint name="${prefix}_caster_steer_joint" type="continuous">
+      <parent link="${prefix}_caster_support_link"/>
+      <child link="${prefix}_caster_fork_link"/>
+      <origin xyz="0.0 0.0 ${-caster_steer_z}" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="0.01" friction="0.005"/>
+    </joint>
+
+    <link name="${prefix}_caster_wheel_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 1.5708 1.5708"/>
+        <geometry><cylinder length="${caster_width}" radius="${caster_radius}"/></geometry>
+        <xacro:rover_material color="black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 1.5708 1.5708"/>
+        <geometry><cylinder length="${caster_width}" radius="${caster_radius}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.2"/>
+        <xacro:diag_inertia ixx="0.0001" iyy="0.0001" izz="0.0001"/>
+      </inertial>
+    </link>
+    <joint name="${prefix}_caster_wheel_joint" type="continuous">
+      <parent link="${prefix}_caster_fork_link"/>
+      <child link="${prefix}_caster_wheel_link"/>
+      <origin xyz="-0.02 0.0 ${-caster_drop}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.01" friction="0.005"/>
+    </joint>
+
+    <!-- ================================================= -->
+    <!-- 5. ARUCO MARKERS (textures; Gazebo PBR in container.gazebo.xacro) -->
+    <!-- ================================================= -->
+    <!-- marker side: the short walls are 3 cm thick, 1 mm of wall left on each side as the white
+         border the detector needs (the texture is the black square only) -->
+    <xacro:property name="aruco_size" value="${short_wall_thickness - 0.002}"/>
+    <xacro:macro name="container_aruco" params="id x y">
+      <link name="${prefix}_aruco_${id}_link">
+        <visual>
+          <geometry><box size="${aruco_size} ${aruco_size} 0.001"/></geometry>
+          <material name="aruco_mat_${id}">
+            <texture filename="file://$(find rover_description)/models/aruco_marker_${id}/materials/textures/aruco_${id}.png"/>
+          </material>
+        </visual>
+        <collision><geometry><box size="${aruco_size} ${aruco_size} 0.001"/></geometry></collision>
+        <inertial>
+          <mass value="0.001"/>
+          <xacro:diag_inertia ixx="1e-6" iyy="1e-6" izz="1e-6"/>
+        </inertial>
+      </link>
+      <joint name="${prefix}_aruco_${id}_joint" type="fixed">
+        <parent link="${prefix}_bottom_link"/>
+        <child link="${prefix}_aruco_${id}_link"/>
+        <origin xyz="${x} ${y} ${bottom_thickness + wall_height - wall_overlap}" rpy="0 0 0"/>
+      </joint>
+    </xacro:macro>
+
+    <!-- 2 markers on the front wall, 2 on the transverse divider -->
+    <xacro:container_aruco id="23" x="${length_x / 2 - short_wall_thickness / 2}" y="${width_y / 4}"/>
+    <xacro:container_aruco id="24" x="${length_x / 2 - short_wall_thickness / 2}" y="${-width_y / 4}"/>
+    <xacro:container_aruco id="25" x="0" y="${width_y / 4}"/>
+    <xacro:container_aruco id="26" x="0" y="${-width_y / 4}"/>
+
+    <!-- ================================================= -->
+    <!-- 6. MANIPULATOR MOUNTING INTERFACE                  -->
+    <!--    top-centre of the rear wall                     -->
+    <!-- ================================================= -->
+    <link name="${prefix}_armando_mount_link"/>
+    <joint name="${prefix}_armando_mount_joint" type="fixed">
+      <parent link="${prefix}_base_link"/>
+      <child link="${prefix}_armando_mount_link"/>
+      <origin xyz="${-length_x / 2 + armando_wall_thickness / 2} 0 ${wall_top_z}" rpy="0 0 0"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

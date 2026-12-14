@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<!--
+  SENSOR: Armando eye-in-hand RGB camera (cylindrical spacer + camera body + optical frame).
+
+  Interface:
+    <xacro:armando_camera parent="armando_servo_5_link" prefix="armando_camera">
+      <origin .../>      mounting transform of the spacer, decided by armando_system
+    </xacro:armando_camera>
+
+  Frames:  ${prefix}_spacer_link, ${prefix}_link, ${prefix}_optical_frame (REP-103 optical)
+  Gazebo sensor: armando_camera.gazebo.xacro
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rover_description)/urdf/common/materials.xacro"/>
+
+  <xacro:macro name="armando_camera" params="parent *origin prefix:=armando_camera spacer_radius:=0.005 spacer_length:=0.01 body_rpy:='0 0 0'">
+
+    <!-- 1. parent -> cylindrical spacer -->
+    <joint name="${prefix}_spacer_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${prefix}_spacer_link"/>
+      <xacro:insert_block name="origin"/>
+    </joint>
+
+    <!-- 2. spacer -->
+    <link name="${prefix}_spacer_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><cylinder length="${spacer_length}" radius="${spacer_radius}"/></geometry>
+        <xacro:rover_material color="gray"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><cylinder length="${spacer_length}" radius="${spacer_radius}"/></geometry>
+      </collision>
+    </link>
+
+    <!-- 3. spacer -> camera body (body_rpy orients the viewing direction = x of ${prefix}_link) -->
+    <joint name="${prefix}_joint" type="fixed">
+      <parent link="${prefix}_spacer_link"/>
+      <child link="${prefix}_link"/>
+      <origin xyz="0 0 -0.02" rpy="${body_rpy}"/>
+    </joint>
+
+    <!-- 4. camera body (x forward, as required by Gazebo camera sensors) -->
+    <link name="${prefix}_link">
+      <visual>
+        <geometry><box size="0.01 0.03 0.03"/></geometry>
+        <xacro:rover_material color="red"/>
+      </visual>
+      <collision>
+        <geometry><box size="0.01 0.03 0.03"/></geometry>
+      </collision>
+    </link>
+
+    <!-- 5. optical frame: z forward, x right, y down -->
+    <joint name="${prefix}_optical_joint" type="fixed">
+      <parent link="${prefix}_link"/>
+      <child link="${prefix}_optical_frame"/>
+      <origin xyz="0 0 0" rpy="-1.57079632679 0 -1.57079632679"/>
+    </joint>
+    <link name="${prefix}_optical_frame"/>
+
+  </xacro:macro>
+
+</robot>

@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo Harmonic specifics of the Fra2mo base. The wheels are driven by gz_ros2_control +
+  diff_drive_controller (fra2mo.ros2_control.xacro).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="fra2mo_gazebo" params="prefix:=fra2mo">
+
+    <!--
+      Contact friction.
+      The rear support of Fra2mo is modelled as a rigid sphere in the base_link collisions: with the
+      default friction (mu=1) it behaves like a skid. On the complete rover the centre of mass is
+      behind the wheels (container + arm), ~88% of the weight rests on that sphere and the drive
+      wheels slip in place (verified in Gazebo: 3.6 m of wheel odometry, 7 cm of real motion).
+      The sphere is a passive ball caster: make it frictionless. Drive wheels keep mu=1.
+      (Only the base_link collisions are affected: the chassis cylinder never touches the ground.)
+    -->
+    <gazebo reference="${prefix}_base_link">
+      <mu1>0.0</mu1>
+      <mu2>0.0</mu2>
+    </gazebo>
+    <gazebo reference="${prefix}_left_wheel_link">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+    </gazebo>
+    <gazebo reference="${prefix}_right_wheel_link">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+    </gazebo>
+
+
+  </xacro:macro>
+
+</robot>

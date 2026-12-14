@@ -1,0 +1,44 @@
+# arm_goal node: TCP pose goal + task priority -> MoveIt approximate IK (LMA plugin of the
+# planning group of the priority) -> one collision-free plan -> FollowJointTrajectory of
+# armando_controller
+/**:
+  ros__parameters:
+    # Task priority (runtime: ros2 param set /arm_goal task_priority ORIENTATION_FIRST)
+    #   POSITION_FIRST     IK of planning_groups.position_first (small orientation_vs_position)
+    #   ORIENTATION_FIRST  IK of planning_groups.orientation_first (large orientation_vs_position)
+    # The weights are in kinematics.yaml, the groups in rover_description/srdf/rover.srdf.xacro.
+    task_priority: POSITION_FIRST
+    # Tolerance of the primary task: the IK validity callback rejects the approximate solutions
+    # outside it (the LMA plugin then restarts from random seeds until kinematics_solver_timeout)
+    position_first:
+      position_tolerance: 0.002          # [m] TCP position error with POSITION_FIRST
+      # [rad] largest TCP orientation error accepted with POSITION_FIRST: rejects the upside-down
+      # solutions (~pi), left by the local minimum of LMA when the seed has the opposite orientation
+      max_orientation_error: 1.57
+    orientation_first:
+      orientation_tolerance: 0.02        # [rad] TCP orientation error with ORIENTATION_FIRST
+    # IK validity callback: smallest distance between a link of the arm and another link of the
+    # robot (distanceSelf of MoveIt, ACM of the SRDF). Collision checking is binary: the elbow
+    # folded the other way (armando_joint_3 < 0) above a sample 0.17-0.19 m from the base of
+    # Armando is valid by 0-3.2 mm (servo_5 - bracket_3) and leaves no collision-free path to the
+    # grasp nor back to HOME; the other branch keeps 6.9 mm (armando_link_1 - rear wall of the
+    # container, constant) for every pick and deposit pose, HOME 6.1 mm
+    ik:
+      min_self_distance: 0.005           # [m]
+    planning_groups:
+      position_first: armando_arm_position_first
+      orientation_first: armando_arm_orientation_first
+    end_effector_link: armando_tcp_link  # controlled point (between the fingertips)
+
+    planning:
+      time: 5.0                      # [s] the single planning request of a target
+      attempts: 3                    # parallel planning attempts of that request
+      velocity_scaling: 0.5
+      acceleration_scaling: 0.5
+
+    # ground plane in the planning scene. The floor is z = 0 of fra2mo_base_footprint (contact
+    # point of the wheels and of the container caster): the top face is just below it, so the
+    # wheels do not touch the plane and the gripper cannot go below the floor
+    ground:
+      height: -0.002                 # [m] top face, in the planning frame
+      size: 4.0                      # [m] side of the square
