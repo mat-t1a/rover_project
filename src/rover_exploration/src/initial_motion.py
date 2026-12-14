@@ -15,11 +15,13 @@ from nav2_simple_commander.robot_navigator import BasicNavigator
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.duration import Duration
+from rclpy.signals import SignalHandlerOptions
 from std_srvs.srv import Trigger
 
 
 def main():
-    rclpy.init()
+    # Ctrl-C raises KeyboardInterrupt wherever the node is waiting (caught below)
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     navigator = BasicNavigator('initial_motion')
     spin_yaw = navigator.declare_parameter('initial_spin_yaw', 1.57).value
     drive_distance = navigator.declare_parameter('initial_drive_distance', 0.3).value
@@ -30,8 +32,10 @@ def main():
     while True:
         is_active.wait_for_service()
         future = is_active.call_async(Trigger.Request())
-        rclpy.spin_until_future_complete(navigator, future)
-        if future.result().success:
+        # timeout: a response lost right after the service discovery would block forever, so the
+        # request is sent again
+        rclpy.spin_until_future_complete(navigator, future, timeout_sec=1.0)
+        if future.done() and future.result().success:
             break
         time.sleep(1.0)
     navigator.info('Nav2 active: initial spin and drive')
@@ -53,4 +57,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:  # Ctrl+C on the launch before the initial motion is over
+        pass
